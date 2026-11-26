@@ -20,7 +20,7 @@ fun Application.module(
     routing {
         get("/health/live") { call.respond(HttpStatusCode.OK) }
         resourceRegistry(registry, tokens)
-        accessLists(lists, tokens)
+        accessLists(lists, registry, tokens)
         maskinporten(Maskinporten(tokens))
         altinnAuthentication(tokens)
         filtering()

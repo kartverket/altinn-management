@@ -58,8 +58,8 @@ private fun JsonSchema.notNull(): JsonSchema {
     return copy(type = types.singleOrNull() ?: JsonSchema.SchemaType.AnyOf(types))
 }
 
-internal fun Parameters.Builder.idPath(example: String) {
-    path("id") {
+internal fun Parameters.Builder.idPath(example: String, name: String = "id") {
+    path(name) {
         required = true
         description = "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `$example`."
         schema = JsonSchema(type = JsonType.STRING, pattern = "^[a-z0-9_-]{4,}$")
@@ -102,10 +102,14 @@ internal fun Responses.Builder.notFound(description: String, detail: String) = p
     listOf("NotFound" to ErrorResponse.of(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, detail)),
 )
 
-internal fun Responses.Builder.conflict() = problem(
+internal fun Responses.Builder.conflict(
+    description: String =
+        "Altinn already has a resource with this id. It may be of another type or owner, so a GET of the id can still give `404`.",
+    detail: String = "Altinn already has a resource with this id",
+) = problem(
     HttpStatusCode.Conflict,
-    "Altinn already has a resource with this id. It may be of another type or owner, so a GET of the id can still give `404`.",
-    listOf("Conflict" to ErrorResponse.of(ProblemType.CONFLICT, HttpStatusCode.Conflict, "Altinn already has a resource with this id")),
+    description,
+    listOf("Conflict" to ErrorResponse.of(ProblemType.CONFLICT, HttpStatusCode.Conflict, detail)),
 )
 
 internal fun Responses.Builder.badGateway(description: String, vararg examples: Pair<String, ErrorResponse>) = problem(
@@ -141,8 +145,7 @@ internal fun malformedBodyExample(detail: String) =
 internal fun rejectedByAltinnExample(detail: String) =
     "RejectedByAltinn" to ErrorResponse.of(ProblemType.UPSTREAM_REJECTED, HttpStatusCode.BadRequest, detail)
 
-internal val invalidIdExample =
-    "InvalidId" to validationError(FieldError("id", ValidationCode.INVALID_FORMAT, "id must be 4 or more of a-z, 0-9, _ and -"))
+internal val invalidIdExample = "InvalidId" to validationError(invalidResourceId("id"))
 
 internal val missingClientCertificateExample = "MissingClientCertificate" to
     validationError(FieldError(CLIENT_CERTIFICATE_HEADER, ValidationCode.MISSING, "$CLIENT_CERTIFICATE_HEADER is required"))

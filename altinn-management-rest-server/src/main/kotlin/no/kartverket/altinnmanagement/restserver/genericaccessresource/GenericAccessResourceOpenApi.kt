@@ -110,7 +110,7 @@ internal val genericAccessResourceCreateOperation: Operation.Builder.() -> Unit 
                 FieldError("title.nn", ValidationCode.MISSING, "title.nn is required"),
             ),
             malformedBodyExample("The body must be one JSON object, with no name given twice"),
-            rejectedByAltinnExample("Altinn rejected the resource: Identifier: Invalid Prefix. app_ is only for Altinn Studio apps"),
+            rejectedByAltinnExample("Altinn rejected the change: Identifier: Invalid Prefix. app_ is only for Altinn Studio apps"),
         )
 
         conflict()
@@ -215,7 +215,7 @@ internal val genericAccessResourcePolicyPutOperation: Operation.Builder.() -> Un
             ),
             malformedBodyExample("The body must be a JSON object with only this API's fields, each of the right type"),
             rejectedByAltinnExample(
-                "Altinn rejected the resource: Policy not accepted: Contains rule without reference to registry resource id",
+                "Altinn rejected the change: Policy not accepted: Contains rule without reference to registry resource id",
             ),
         )
 
@@ -322,7 +322,7 @@ internal val genericAccessResourcePutOperation: Operation.Builder.() -> Unit = {
             ),
             malformedBodyExample("The body must be a JSON object with only this API's fields, each of the right type"),
             rejectedByAltinnExample(
-                "Altinn rejected the resource: HasCompetentAuthority.Organization: HasCompetentAuthority needs " +
+                "Altinn rejected the change: HasCompetentAuthority.Organization: HasCompetentAuthority needs " +
                     "to be set with valid organization number and orgcode",
             ),
         )
@@ -369,7 +369,7 @@ internal val genericAccessResourceWithdrawOperation: Operation.Builder.() -> Uni
             "The id is not valid, or Altinn rejected the resource, which it checks as a whole. Nothing " +
                 "was changed.",
             invalidIdExample,
-            rejectedByAltinnExample("Altinn rejected the resource: Title: Missing title in english en"),
+            rejectedByAltinnExample("Altinn rejected the change: Title: Missing title in english en"),
         )
 
         notFound(

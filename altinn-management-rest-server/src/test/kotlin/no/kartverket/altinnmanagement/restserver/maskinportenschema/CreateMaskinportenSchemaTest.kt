@@ -318,7 +318,7 @@ class CreateMaskinportenSchemaTest {
             ErrorResponse.of(
                 ProblemType.UPSTREAM_REJECTED,
                 HttpStatusCode.BadRequest,
-                "Altinn rejected the resource: Title: Missing title in english en; Description: Missing Description in bokmal nb",
+                "Altinn rejected the change: Title: Missing title in english en; Description: Missing Description in bokmal nb",
             ),
         )
     }

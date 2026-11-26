@@ -71,7 +71,7 @@ resources over plain JSON without speaking Maskinporten and Altinn's API themsel
 
 - JDK 25, or let the Gradle toolchain resolver provision one
 - To call Altinn: a [Maskinporten client](https://docs.digdir.no/docs/Maskinporten/maskinporten_guide_apikonsument.html)
-  granted `altinn:resourceregistry/resource.write` and `altinn:resourceregistry/accesslist.read`, with its private
+  granted `altinn:resourceregistry/resource.write` and `altinn:resourceregistry/accesslist.write`, with its private
   key as JWK. Altinn's write endpoints and access lists require its token, and the server needs the client at startup,
   although reading resources from Altinn needs no token
 
@@ -108,25 +108,32 @@ setting them yourself.
 
 ## 🔌 API
 
-| Endpoint                                        | What it is                                                              |
-| :---------------------------------------------- | :---------------------------------------------------------------------- |
-| `GET /api/maskinportenschemas`                  | Lists Kartverket's MaskinportenSchemas, or with `?scope=` those for one |
-| `POST /api/maskinportenschemas`                 | Creates a MaskinportenSchema                                            |
-| `GET /api/maskinportenschemas/{id}`             | Gets a MaskinportenSchema                                               |
-| `PUT /api/maskinportenschemas/{id}`             | Changes a MaskinportenSchema                                            |
-| `PUT /api/maskinportenschemas/{id}/withdraw`    | Withdraws a MaskinportenSchema                                          |
-| `PUT /api/maskinportenschemas/{id}/policy`      | Gives a MaskinportenSchema the policy every MaskinportenSchema gets     |
-| `GET /api/genericaccessresources`               | Lists Kartverket's GenericAccessResources                               |
-| `POST /api/genericaccessresources`              | Creates a GenericAccessResource                                         |
-| `GET /api/genericaccessresources/{id}`          | Gets a GenericAccessResource                                            |
-| `PUT /api/genericaccessresources/{id}`          | Changes a GenericAccessResource                                         |
-| `PUT /api/genericaccessresources/{id}/withdraw` | Withdraws a GenericAccessResource                                       |
-| `PUT /api/genericaccessresources/{id}/policy`   | Sets or replaces the policy of a GenericAccessResource                  |
-| `GET /api/genericaccessresources/{id}/policy`   | Gets the policy of a GenericAccessResource                              |
-| `GET /api/accesslists`                          | Lists Kartverket's access lists                                         |
-| `GET /api/accesslists/{id}`                     | Gets an access list                                                     |
-| `GET /openapi`                                  | The OpenAPI spec as JSON                                                |
-| `GET /health/live`                              | Liveness probe for the platform, left out of the spec                   |
+| Endpoint                                              | What it is                                                              |
+| :---------------------------------------------------- | :---------------------------------------------------------------------- |
+| `GET /api/maskinportenschemas`                        | Lists Kartverket's MaskinportenSchemas, or with `?scope=` those for one |
+| `POST /api/maskinportenschemas`                       | Creates a MaskinportenSchema                                            |
+| `GET /api/maskinportenschemas/{id}`                   | Gets a MaskinportenSchema                                               |
+| `PUT /api/maskinportenschemas/{id}`                   | Changes a MaskinportenSchema                                            |
+| `PUT /api/maskinportenschemas/{id}/withdraw`          | Withdraws a MaskinportenSchema                                          |
+| `PUT /api/maskinportenschemas/{id}/policy`            | Gives a MaskinportenSchema the policy every MaskinportenSchema gets     |
+| `GET /api/genericaccessresources`                     | Lists Kartverket's GenericAccessResources                               |
+| `POST /api/genericaccessresources`                    | Creates a GenericAccessResource                                         |
+| `GET /api/genericaccessresources/{id}`                | Gets a GenericAccessResource                                            |
+| `PUT /api/genericaccessresources/{id}`                | Changes a GenericAccessResource                                         |
+| `PUT /api/genericaccessresources/{id}/withdraw`       | Withdraws a GenericAccessResource                                       |
+| `PUT /api/genericaccessresources/{id}/policy`         | Sets or replaces the policy of a GenericAccessResource                  |
+| `GET /api/genericaccessresources/{id}/policy`         | Gets the policy of a GenericAccessResource                              |
+| `GET /api/accesslists`                                | Lists Kartverket's access lists                                         |
+| `GET /api/accesslists?resource={id}`                  | Lists Kartverket's access lists that are connected to a resource        |
+| `GET /api/accesslists/{id}`                           | Gets an access list                                                     |
+| `POST /api/accesslists`                               | Creates an access list                                                  |
+| `PUT /api/accesslists/{id}`                           | Changes an access list's name and description                           |
+| `DELETE /api/accesslists/{id}`                        | Deletes an access list                                                  |
+| `GET /api/accesslists/{id}/resources`                 | Lists the resources an access list is connected to                      |
+| `PUT /api/accesslists/{id}/resources/{resourceId}`    | Connects an access list to a resource, or changes its actions           |
+| `DELETE /api/accesslists/{id}/resources/{resourceId}` | Disconnects an access list from a resource                              |
+| `GET /openapi`                                        | The OpenAPI spec as JSON                                                |
+| `GET /health/live`                                    | Liveness probe for the platform, left out of the spec                   |
 
 The server does no authentication itself: the platform checks the calling app before a call reaches it. When
 filtering is on, the server sends the caller's `X-Forwarded-Client-Cert` header, which Istio sets, to the filtering

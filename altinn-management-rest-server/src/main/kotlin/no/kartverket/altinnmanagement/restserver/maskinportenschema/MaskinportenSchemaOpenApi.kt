@@ -162,7 +162,7 @@ internal val maskinportenSchemaCreateOperation: Operation.Builder.() -> Unit = {
                 FieldError("title.nn", ValidationCode.MISSING, "title.nn is required"),
             ),
             malformedBodyExample("The body must be one JSON object, with no name given twice"),
-            rejectedByAltinnExample("Altinn rejected the resource: InvalidPrefix: skatteetaten:demo"),
+            rejectedByAltinnExample("Altinn rejected the change: InvalidPrefix: skatteetaten:demo"),
         )
 
         conflict()
@@ -256,7 +256,7 @@ internal val maskinportenSchemaPutOperation: Operation.Builder.() -> Unit = {
                 FieldError("title.nn", ValidationCode.MISSING, "title.nn is required"),
             ),
             malformedBodyExample("The body must be a JSON object with only this API's fields, each of the right type"),
-            rejectedByAltinnExample("Altinn rejected the resource: InvalidPrefix: digdir:example"),
+            rejectedByAltinnExample("Altinn rejected the change: InvalidPrefix: digdir:example"),
         )
 
         notFound(
@@ -301,7 +301,7 @@ internal val maskinportenSchemaWithdrawOperation: Operation.Builder.() -> Unit =
             "The id is not valid, or Altinn rejected the resource, which it checks as a whole. Nothing " +
                 "was changed.",
             invalidIdExample,
-            rejectedByAltinnExample("Altinn rejected the resource: Title: Missing title in english en"),
+            rejectedByAltinnExample("Altinn rejected the change: Title: Missing title in english en"),
         )
 
         notFound(
@@ -341,7 +341,7 @@ internal val maskinportenSchemaPolicyPutOperation: Operation.Builder.() -> Unit 
             "The id is not valid, or Altinn rejected the policy. When Altinn rejects it, `detail` has " +
                 "Altinn's reasons.",
             invalidIdExample,
-            rejectedByAltinnExample("Altinn rejected the resource: Unknown resource"),
+            rejectedByAltinnExample("Altinn rejected the change: Unknown resource"),
         )
 
         notFound(

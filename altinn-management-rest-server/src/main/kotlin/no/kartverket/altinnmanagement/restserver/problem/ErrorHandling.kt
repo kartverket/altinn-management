@@ -8,6 +8,7 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.statuspages.StatusPagesConfig
 import io.ktor.server.response.respondText
 import kotlinx.serialization.json.Json
+import no.kartverket.altinnmanagement.client.exception.AccessListAlreadyExistsException
 import no.kartverket.altinnmanagement.client.exception.AltinnManagementException
 import no.kartverket.altinnmanagement.client.exception.AltinnRejectedException
 import no.kartverket.altinnmanagement.client.exception.ResourceAlreadyExistsException
@@ -19,6 +20,8 @@ import no.kartverket.altinnmanagement.restserver.filtering.ExternalFilteringExce
 internal class ResourceNotFoundException(resourceType: String) : RuntimeException("There is no $resourceType with this id")
 
 internal class PolicyNotFoundException : RuntimeException("There is no GenericAccessResource with this id, or it has no policy yet")
+
+internal class ConnectionNotFoundException(detail: String) : RuntimeException(detail)
 
 internal fun StatusPagesConfig.errorResponses() {
     exception<BadRequestException> { call, cause ->
@@ -38,16 +41,22 @@ internal fun StatusPagesConfig.errorResponses() {
     exception<PolicyNotFoundException> { call, cause ->
         call.respondProblem(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, cause.message)
     }
+    exception<ConnectionNotFoundException> { call, cause ->
+        call.respondProblem(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, cause.message)
+    }
     exception<ResourceAlreadyExistsException> { call, _ ->
         call.respondProblem(ProblemType.CONFLICT, HttpStatusCode.Conflict, "Altinn already has a resource with this id")
     }
+    exception<AccessListAlreadyExistsException> { call, _ ->
+        call.respondProblem(ProblemType.CONFLICT, HttpStatusCode.Conflict, "Altinn already has an access list with this id")
+    }
     exception<AltinnRejectedException> { call, cause ->
-        call.application.log.warn("Altinn rejected the resource: statusCode=${cause.statusCode}")
+        call.application.log.warn("Altinn rejected the change: statusCode=${cause.statusCode}")
         val reasons = cause.reasons.joinToString("; ")
         call.respondProblem(
             ProblemType.UPSTREAM_REJECTED,
             HttpStatusCode.BadRequest,
-            if (reasons.isEmpty()) "Altinn rejected the resource" else "Altinn rejected the resource: $reasons",
+            if (reasons.isEmpty()) "Altinn rejected the change" else "Altinn rejected the change: $reasons",
         )
     }
     exception<UnsupportedPolicyException> { call, cause ->
