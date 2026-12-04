@@ -13,7 +13,11 @@ import java.time.format.DateTimeFormatter
 import java.util.TreeMap
 
 /** Kartverket's access lists in memory, each as Altinn returns it, in the order Altinn pages them: by identifier. */
-class AccessLists(lists: List<JsonObject>, val members: AccessListMembers = AccessListMembers.seeded()) {
+class AccessLists(
+    lists: List<JsonObject>,
+    val members: AccessListMembers = AccessListMembers.seeded(),
+    val connections: AccessListConnections = AccessListConnections(),
+) {
     // The server answers requests in parallel, so every read and write of the lists holds the lock
     private val lists = TreeMap(lists.associateBy { it.getValue("identifier").jsonPrimitive.content })
 
@@ -49,8 +53,11 @@ class AccessLists(lists: List<JsonObject>, val members: AccessListMembers = Acce
         }
     }
 
-    /** Deletes the list [id] and its members, and returns the list as it was, or null when there was none. */
-    fun delete(id: String): JsonObject? = synchronized(this) { lists.remove(id) }?.also { members.clear(id) }
+    /** Deletes the list [id], its members and its connections, and returns the list as it was, or null when there was none. */
+    fun delete(id: String): JsonObject? = synchronized(this) { lists.remove(id) }?.also {
+        members.clear(id)
+        connections.clear(id)
+    }
 
     companion object {
         const val PAGE_SIZE = 20

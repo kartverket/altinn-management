@@ -44,3 +44,13 @@ data class AccessListRequest(
     @JsonSchema.Description("Optional. What the list is for. Left out, it is emptied.")
     val description: String? = null,
 )
+
+@Serializable
+@JsonSchema.Description("What a list connected to a resource gives access to. Send `{}` for every action.")
+data class AccessListConnectionRequest(
+    @JsonSchema.Description(
+        "Optional. The actions the list gives access to, like `read`, in place of those the connection has. Left out " +
+            "or empty, the list gives access to every action.",
+    )
+    val actions: List<String>? = null,
+)

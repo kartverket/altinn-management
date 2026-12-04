@@ -382,6 +382,73 @@ public class ResourceRegistryClient(
 
     private fun membersUrl(id: String) = URI("${accessListUrl(id)}/members")
 
+    /**
+     * The resources Kartverket's access list [id] is connected to, from every page Altinn gives, or null when Kartverket
+     * has no list with this id. Throws [IllegalStateException] when this client has no [AccessTokenProvider].
+     */
+    public suspend fun listAccessListConnections(id: String): List<AccessListConnection>? {
+        val tokens = tokens()
+        val connections = mutableListOf<AccessListConnection>()
+        var pageToken: String? = null
+        do {
+            val query = pageToken?.let { "?token=${URLEncoder.encode(it, Charsets.UTF_8)}" }.orEmpty()
+            val response = readWithToken(tokens, URI("${connectionsUrl(id)}$query"))
+            if (response.statusCode == 404 && pageToken == null) return null
+            if (response.statusCode != 200) throw failed(response)
+            val page = parse(response, AltinnResourceConnectionPage.serializer())
+            connections += page.data.map { it.toConnection() }
+            pageToken = page.links.next?.let { nextPageToken(it, response) }
+        } while (pageToken != null)
+        return connections
+    }
+
+    /**
+     * Connects Kartverket's access list [id] to Kartverket's resource [resource] for the [actions], or for every action
+     * when there are none. A connection that is there already gets these actions in place of its own. Returns the
+     * connection as Altinn has it, or null when Kartverket has no list or no resource with these ids. Throws
+     * [AltinnRejectedException] when Altinn would not take it, and [IllegalStateException] when this client has no
+     * [AccessTokenProvider].
+     */
+    public suspend fun connectAccessList(id: String, resource: ResourceId, actions: List<String>): AccessListConnection? {
+        val tokens = tokens()
+        val request = OutgoingRequest(
+            method = HttpMethod.PUT,
+            url = connectionUrl(id, resource),
+            headers = mapOf("Content-Type" to "application/json", "Accept" to "application/json"),
+            body = Http.json.encodeToString(AltinnConnectionContent.serializer(), AltinnConnectionContent(actions)).encodeToByteArray(),
+        )
+        // Altinn checks the resource before the list: 400 when it has no such resource, 403 when another owner has it
+        val response = try {
+            sendWrite(tokens, request) { it == 200 || it == 404 }
+        } catch (e: AltinnRejectedException) {
+            if (errorCode(e.responseBody) == RESOURCE_NOT_FOUND) return null
+            throw e
+        } catch (e: AltinnException) {
+            if (errorCode(e.responseBody) == RESOURCE_OF_ANOTHER_OWNER) return null
+            throw e
+        }
+        if (response.statusCode == 404) return null
+        return parse(response, AltinnResourceConnection.serializer()).toConnection()
+    }
+
+    /**
+     * Removes the connection between Kartverket's access list [id] and the resource [resource], and returns it as it
+     * was, or null when there is no such connection or Kartverket has no list with this id. Throws
+     * [IllegalStateException] when this client has no [AccessTokenProvider].
+     */
+    public suspend fun disconnectAccessList(id: String, resource: ResourceId): AccessListConnection? {
+        val tokens = tokens()
+        val request = OutgoingRequest(HttpMethod.DELETE, connectionUrl(id, resource), mapOf("Accept" to "application/json"))
+        // 204 when the list has no connection to the resource, 404 when there is no list
+        val response = sendWrite(tokens, request) { it == 200 || it == 204 || it == 404 }
+        if (response.statusCode != 200) return null
+        return parse(response, AltinnResourceConnection.serializer()).toConnection()
+    }
+
+    private fun connectionsUrl(id: String) = URI("${accessListUrl(id)}/resource-connections")
+
+    private fun connectionUrl(id: String, resource: ResourceId) = URI("${connectionsUrl(id)}/${resource.value}")
+
     // Altinn's PUT both creates and changes, so the condition "*" on whether the list exists says which one it may do.
     // When the condition fails, Altinn answers 412 and changes nothing
     private suspend fun putAccessList(id: String, name: String, description: String?, condition: String): OutgoingResponse {
@@ -473,6 +540,10 @@ public class ResourceRegistryClient(
         private const val TARGET = "Altinn Resource Registry"
 
         private const val PARTY_NOT_FOUND = "RR-00001"
+
+        private const val RESOURCE_NOT_FOUND = "RR-00002"
+
+        private const val RESOURCE_OF_ANOTHER_OWNER = "RR-00004"
 
         private fun errorCode(body: String?): String? {
             val json = body?.let { runCatching { Http.json.parseToJsonElement(it) }.getOrNull() } as? JsonObject

@@ -15,8 +15,10 @@ import no.kartverket.altinnmanagement.restserver.clientCertificate
 import no.kartverket.altinnmanagement.restserver.conflict
 import no.kartverket.altinnmanagement.restserver.example
 import no.kartverket.altinnmanagement.restserver.filteringErrorExample
+import no.kartverket.altinnmanagement.restserver.idPath
 import no.kartverket.altinnmanagement.restserver.internalError
 import no.kartverket.altinnmanagement.restserver.invalidIdExample
+import no.kartverket.altinnmanagement.restserver.invalidResourceId
 import no.kartverket.altinnmanagement.restserver.malformedBodyExample
 import no.kartverket.altinnmanagement.restserver.missingClientCertificateExample
 import no.kartverket.altinnmanagement.restserver.notFound
@@ -69,9 +71,7 @@ internal val accessListsListOperation: Operation.Builder.() -> Unit = {
         badRequest(
             "`resource` is not a resource's id or is sent more than once, or filtering is on and the " +
                 "`X-Forwarded-Client-Cert` header is missing, so this API cannot tell which app is calling.",
-            "InvalidResource" to validationError(
-                FieldError("resource", ValidationCode.INVALID_FORMAT, "resource must be 4 or more of a-z, 0-9, _ and -"),
-            ),
+            "InvalidResource" to validationError(invalidResourceId("resource")),
             missingClientCertificateExample,
         )
 
@@ -400,6 +400,138 @@ internal val accessListMemberRemoveOperation: Operation.Builder.() -> Unit = {
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
                 "did not cause it, and the organisation may or may not have been removed.",
+        )
+
+        internalError()
+    }
+}
+
+private val exampleConnection = AccessListConnection(
+    resourceId = "kv-matrikkel-api",
+    actions = listOf("read"),
+    createdAt = "2026-11-20T10:15:30.123456+00:00",
+    updatedAt = "2026-11-21T08:00:00.000000+00:00",
+)
+
+private val invalidResourceIdExample = "InvalidResourceId" to validationError(invalidResourceId("resourceId"))
+
+internal val accessListConnectionsOperation: Operation.Builder.() -> Unit = {
+    summary = "List the resources an access list is connected to"
+    description = "Gets the resources Kartverket's access list with this id is connected to, from every page Altinn " +
+        "gives, with the actions each connection is for."
+
+    parameters {
+        path("id") {
+            required = true
+            description = "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included."
+            schema = JsonSchema(type = JsonType.STRING)
+        }
+        requestId()
+    }
+
+    responses {
+        HttpStatusCode.OK {
+            description = "The list's connections. Empty if it is connected to no resource."
+            headers { requestId() }
+            ContentType.Application.Json {
+                schema = JsonSchema(type = JsonType.ARRAY, items = ReferenceOr.Value(jsonSchema<AccessListConnection>()))
+                example("AccessListConnections", listOf(exampleConnection))
+            }
+        }
+
+        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+
+        badGateway(
+            "This API could not get an answer from Altinn, or a token from Maskinporten. Your request did not cause it.",
+        )
+
+        internalError()
+    }
+}
+
+internal val accessListConnectOperation: Operation.Builder.() -> Unit = {
+    summary = "Connect an access list to a resource"
+    description = "Connects Kartverket's access list with this id to Kartverket's resource, a MaskinportenSchema or " +
+        "a GenericAccessResource, for the actions sent, or for every action when none are sent. A connection that is " +
+        "there already gets the actions sent in place of its own. The connection only counts when the resource's " +
+        "access list mode is `Enabled`."
+
+    parameters {
+        accessListIdPath()
+        idPath("kv-matrikkel-api", name = "resourceId")
+        requestId()
+    }
+
+    requestBody {
+        required = true
+        ContentType.Application.Json {
+            schema = jsonSchema<AccessListConnectionRequest>()
+            example("SomeActions", AccessListConnectionRequest(actions = listOf("read")))
+            example("EveryAction", AccessListConnectionRequest())
+        }
+    }
+
+    responses {
+        HttpStatusCode.OK {
+            description = "The connection as Altinn has it after the change."
+            headers { requestId() }
+            ContentType.Application.Json {
+                schema = jsonSchema<AccessListConnection>()
+                example("AccessListConnection", exampleConnection)
+            }
+        }
+
+        badRequest(
+            "An id or the body is not valid, the body could not be read, or Altinn rejected the connection. When " +
+                "Altinn rejects it, `detail` has Altinn's reasons. Nothing was changed. The body must be UTF-8 JSON " +
+                "that gives each name once.",
+            invalidIdExample,
+            invalidResourceIdExample,
+            malformedBodyExample("The body must be a JSON object with only this API's fields, each of the right type"),
+        )
+
+        notFound(
+            "Kartverket has no access list with this id, or no resource with this id, in Altinn. A resource of " +
+                "another organisation's counts as none.",
+            NO_LIST_OR_RESOURCE,
+        )
+
+        badGateway(
+            "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
+                "did not cause it, and the connection may or may not have been changed.",
+        )
+
+        internalError()
+    }
+}
+
+internal val accessListDisconnectOperation: Operation.Builder.() -> Unit = {
+    summary = "Disconnect an access list from a resource"
+    description = "Removes the connection between Kartverket's access list with this id and the resource."
+
+    parameters {
+        accessListIdPath()
+        idPath("kv-matrikkel-api", name = "resourceId")
+        requestId()
+    }
+
+    responses {
+        HttpStatusCode.OK {
+            description = "Altinn removed the connection. The body is the connection as it was."
+            headers { requestId() }
+            ContentType.Application.Json {
+                schema = jsonSchema<AccessListConnection>()
+                example("AccessListConnection", exampleConnection)
+            }
+        }
+
+        badRequest("An id is not valid. Nothing was changed.", invalidIdExample, invalidResourceIdExample)
+
+        notFound("Kartverket has no access list with this id in Altinn, or it is not connected to the resource.", NO_CONNECTION)
+
+        badGateway(
+            "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
+                "did not cause it, and the connection may or may not have been removed.",
         )
 
         internalError()

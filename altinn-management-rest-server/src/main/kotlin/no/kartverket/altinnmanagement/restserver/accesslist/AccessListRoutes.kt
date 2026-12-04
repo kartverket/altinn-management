@@ -16,7 +16,9 @@ import no.kartverket.altinnmanagement.restserver.clientCertificate
 import no.kartverket.altinnmanagement.restserver.filtering.CLIENT_CERTIFICATE_HEADER
 import no.kartverket.altinnmanagement.restserver.filtering.ExternalFiltering
 import no.kartverket.altinnmanagement.restserver.filtering.allowedBy
+import no.kartverket.altinnmanagement.restserver.problem.ConnectionNotFoundException
 import no.kartverket.altinnmanagement.restserver.problem.ResourceNotFoundException
+import no.kartverket.altinnmanagement.restserver.resourceId
 
 @OptIn(ExperimentalKtorApi::class)
 internal fun Route.accessLists(client: ResourceRegistryClient, externalFiltering: ExternalFiltering) {
@@ -72,4 +74,28 @@ internal fun Route.accessLists(client: ResourceRegistryClient, externalFiltering
         if (!client.removeAccessListMember(id, organisationNumber)) throw ResourceNotFoundException("access list")
         call.respond(HttpStatusCode.NoContent)
     }.describe(accessListMemberRemoveOperation)
+
+    get("/api/accesslists/{id}/resources") {
+        val connections = client.listAccessListConnections(call.pathParameters["id"]!!) ?: throw ResourceNotFoundException("access list")
+        call.respond(connections.map(AccessListConnection::from))
+    }.describe(accessListConnectionsOperation)
+
+    put("/api/accesslists/{id}/resources/{resourceId}") {
+        val id = accessListId("id", call.pathParameters["id"]!!)
+        val resource = resourceId("resourceId", call.pathParameters["resourceId"]!!)
+        val actions = call.accessListConnectionRequest().actions.orEmpty()
+        val connection = client.connectAccessList(id, resource, actions) ?: throw ConnectionNotFoundException(NO_LIST_OR_RESOURCE)
+        call.respond(AccessListConnection.from(connection))
+    }.describe(accessListConnectOperation)
+
+    delete("/api/accesslists/{id}/resources/{resourceId}") {
+        val id = accessListId("id", call.pathParameters["id"]!!)
+        val resource = resourceId("resourceId", call.pathParameters["resourceId"]!!)
+        val connection = client.disconnectAccessList(id, resource) ?: throw ConnectionNotFoundException(NO_CONNECTION)
+        call.respond(AccessListConnection.from(connection))
+    }.describe(accessListDisconnectOperation)
 }
+
+internal const val NO_LIST_OR_RESOURCE = "There is no access list or resource with these ids"
+
+internal const val NO_CONNECTION = "There is no access list with this id, or it is not connected to this resource"

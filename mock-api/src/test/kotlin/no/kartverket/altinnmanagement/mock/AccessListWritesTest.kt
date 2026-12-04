@@ -112,12 +112,13 @@ class AccessListWritesTest {
     }
 
     @Test
-    fun `deletes a list and its members, and answers 200 with the list as it was`() = mockApi {
+    fun `deletes a list, its members and its connections, and answers 200 with the list as it was`() = mockApi {
         client.post("$path/internt/members") {
             header(HttpHeaders.Authorization, "Bearer ${altinnToken(write)}")
             contentType(ContentType.Application.Json)
             setBody("""{"data":["urn:altinn:organization:identifier-no:971040238"]}""")
         }
+        put("kv-geonorge", body = """{"actionFilters":["read"]}""", url = "$path/internt/resource-connections/kv-geonorge")
         val before = read("$path/internt").json()
 
         val response = delete("internt")
@@ -127,6 +128,7 @@ class AccessListWritesTest {
         assertEquals(HttpStatusCode.NotFound, read("$path/internt").status)
         put("internt", condition = HttpHeaders.IfNoneMatch)
         assertTrue(read("$path/internt/members").json().jsonObject.getValue("data").jsonArray.isEmpty())
+        assertTrue(read("$path/internt/resource-connections").json().jsonObject.getValue("data").jsonArray.isEmpty())
     }
 
     @Test

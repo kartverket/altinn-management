@@ -71,6 +71,8 @@ class AccessListClientTest {
         { createAccessList("kv-ny", "Ny", null) },
         { updateAccessList("kv-ny", "Ny", null) },
         { deleteAccessList("kv-ny") },
+        { connectAccessList("kv-ny", geonorge, emptyList()) },
+        { disconnectAccessList("kv-ny", geonorge) },
     )
 
     // Every call on a list's members, which do not read what Altinn answers to a change
@@ -79,6 +81,15 @@ class AccessListClientTest {
         { addAccessListMember("kv-ny", "991825827") },
         { removeAccessListMember("kv-ny", "991825827") },
     )
+
+    private fun connection(resource: String, actions: String = "") =
+        """{"resourceIdentifier":"$resource",$actions"createdAt":"2026-11-20T10:15:30+00:00","updatedAt":"2026-11-21T08:00:00+00:00"}"""
+
+    private fun geonorgeConnection(actions: List<String> = emptyList()) =
+        AccessListConnection("kv-geonorge", actions, "2026-11-20T10:15:30+00:00", "2026-11-21T08:00:00+00:00")
+
+    private fun altinnProblem(status: Int, code: String) =
+        json(status, """{"type":"urn:altinn:error:$code","title":"Problem","status":$status,"code":"$code"}""")
 
     private fun client(accessTokenProvider: AccessTokenProvider? = tokens, answer: (OutgoingRequest) -> OutgoingResponse) =
         ResourceRegistryClient(AltinnEnvironment.TT02.platformBaseUrl, recording(sent, answer), accessTokenProvider)
@@ -205,6 +216,115 @@ class AccessListClientTest {
     }
 
     @Test
+    fun `gives the resources a list is connected to from every page, with no actions for a connection for every action`(): Unit =
+        runBlocking {
+            val client = client { request ->
+                if (request.url.query == null) {
+                    val next = "https://elsewhere.example/access-lists/kv/kv-ny/resource-connections?token=eyJ2Ijo0fQ"
+                    json(200, """{"links":{"next":"$next"},"data":[${connection("kv-geonorge", """"actionFilters":["read"],""")}]}""")
+                } else {
+                    json(200, """{"links":{},"data":[${connection("kv-matrikkel")}]}""")
+                }
+            }
+
+            val connections = client.listAccessListConnections("kv-ny")
+
+            val matrikkel = AccessListConnection("kv-matrikkel", emptyList(), "2026-11-20T10:15:30+00:00", "2026-11-21T08:00:00+00:00")
+            assertEquals(listOf(geonorgeConnection(listOf("read")), matrikkel), connections)
+            assertEquals(
+                listOf("$lists/kv-ny/resource-connections", "$lists/kv-ny/resource-connections?token=eyJ2Ijo0fQ"),
+                sent.map { it.url.toString() },
+            )
+            assertTrue(sent.all { it.headers["Authorization"] == "Bearer token" }, sent.toString())
+        }
+
+    @Test
+    fun `gives no connections when Altinn has no list with the id`(): Unit = runBlocking {
+        assertNull(client { json(404, "") }.listAccessListConnections("kv-finnes-ikke"))
+    }
+
+    @Test
+    fun `connects a list to a resource with PUT, sending the actions, and gives the connection as Altinn has it`(): Unit = runBlocking {
+        val answer = json(200, connection("kv-geonorge", """"actionFilters":["read","write"],"""))
+
+        val connection = client { answer }.connectAccessList("kv-ny", geonorge, listOf("read", "write"))
+
+        assertEquals(geonorgeConnection(listOf("read", "write")), connection)
+        val request = sent.single()
+        assertEquals(HttpMethod.PUT, request.method)
+        assertEquals("$lists/kv-ny/resource-connections/kv-geonorge", request.url.toString())
+        assertEquals("application/json", request.headers["Content-Type"])
+        assertEquals("Bearer token", request.headers["Authorization"])
+        assertEquals("""{"actionFilters":["read","write"]}""", request.body!!.decodeToString())
+    }
+
+    @Test
+    fun `sends no actions for a connection for every action`(): Unit = runBlocking {
+        val connection = client { json(200, connection("kv-geonorge")) }.connectAccessList("kv-ny", geonorge, emptyList())
+
+        assertEquals(geonorgeConnection(), connection)
+        assertEquals("""{"actionFilters":[]}""", sent.single().body!!.decodeToString())
+    }
+
+    @Test
+    fun `connects nothing when Altinn has no such resource, another organisation owns it, or there is no list`(): Unit = runBlocking {
+        for (answer in listOf(altinnProblem(400, "RR-00002"), altinnProblem(403, "RR-00004"), json(404, ""))) {
+            assertNull(client { answer }.connectAccessList("kv-ny", geonorge, emptyList()), answer.toString())
+        }
+    }
+
+    @Test
+    fun `fails to connect when Altinn refuses for another reason than the resource`(): Unit = runBlocking {
+        assertFailsWith<AltinnException> { client { json(403, "") }.connectAccessList("kv-ny", geonorge, emptyList()) }
+        assertFailsWith<AltinnRejectedException> {
+            client { altinnProblem(400, "STD-00000") }.connectAccessList("kv-ny", geonorge, emptyList())
+        }
+    }
+
+    @Test
+    fun `disconnects a list from a resource and gives the connection as it was`(): Unit = runBlocking {
+        val connection = client { json(200, connection("kv-geonorge")) }.disconnectAccessList("kv-ny", geonorge)
+
+        assertEquals(geonorgeConnection(), connection)
+        val request = sent.single()
+        assertEquals(HttpMethod.DELETE, request.method)
+        assertEquals("$lists/kv-ny/resource-connections/kv-geonorge", request.url.toString())
+        assertEquals("Bearer token", request.headers["Authorization"])
+    }
+
+    @Test
+    fun `disconnects nothing when the list has no connection to the resource, or there is no list`(): Unit = runBlocking {
+        for (answer in listOf(json(204, ""), json(404, ""))) {
+            assertNull(client { answer }.disconnectAccessList("kv-ny", geonorge), answer.toString())
+        }
+    }
+
+    @Test
+    fun `keeps the id of a list to connect in one path segment`(): Unit = runBlocking {
+        val client = client { json(404, "") }
+        client.listAccessListConnections("a/b c")
+        client.connectAccessList("a/b c", geonorge, emptyList())
+        client.disconnectAccessList("a/b c", geonorge)
+
+        assertEquals(
+            listOf("$lists/a%2Fb%20c/resource-connections") + List(2) { "$lists/a%2Fb%20c/resource-connections/kv-geonorge" },
+            sent.map { it.url.toString() },
+        )
+    }
+
+    @Test
+    fun `gives a connection's resource id as Altinn has it, also one outside the rule for a new resource's id`(): Unit = runBlocking {
+        val connections = client { json(200, """{"links":{},"data":[${connection("App_KV_Gammel")}]}""") }.listAccessListConnections("kv-ny")
+        assertEquals(listOf("App_KV_Gammel"), connections?.map { it.resourceId })
+    }
+
+    @Test
+    fun `fails when Altinn leaves out when a connection was made or changed`(): Unit = runBlocking {
+        val answer = json(200, """{"resourceIdentifier":"kv-geonorge","updatedAt":"2026-11-21T08:00:00+00:00"}""")
+        assertFailsWith<AltinnException> { client { answer }.connectAccessList("kv-ny", geonorge, emptyList()) }
+    }
+
+    @Test
     fun `gives a list as Altinn has it`(): Unit = runBlocking {
         val list = client { json(200, list("kv-matrikkel-kunder")) }.getAccessList("kv-matrikkel-kunder")
 
@@ -322,6 +442,7 @@ class AccessListClientTest {
         assertFailsWith<IllegalStateException> { client.listAccessLists() }
         assertFailsWith<IllegalStateException> { client.listAccessLists(geonorge) }
         assertFailsWith<IllegalStateException> { client.getAccessList("kv-a") }
+        assertFailsWith<IllegalStateException> { client.listAccessListConnections("kv-a") }
         for (write in writes + memberCalls) assertFailsWith<IllegalStateException> { client.write() }
         assertEquals(emptyList(), sent)
     }
@@ -333,8 +454,9 @@ class AccessListClientTest {
         assertFailsWith<AltinnException> { client.listAccessLists() }
         assertFailsWith<AltinnException> { client.listAccessLists(geonorge) }
         assertFailsWith<AltinnException> { client.getAccessList("kv-a") }
+        assertFailsWith<AltinnException> { client.listAccessListConnections("kv-a") }
         for (write in writes + memberCalls) assertFailsWith<AltinnException> { client.write() }
-        assertEquals(List(9) { "token" }, refused.map { it.value })
+        assertEquals(List(12) { "token" }, refused.map { it.value })
     }
 
     @Test
@@ -355,6 +477,7 @@ class AccessListClientTest {
         for (answer in answers) {
             assertFailsWith<AltinnException>(answer.toString()) { client { answer }.listAccessLists() }
             assertFailsWith<AltinnException>(answer.toString()) { client { answer }.listAccessLists(geonorge) }
+            assertFailsWith<AltinnException>(answer.toString()) { client { answer }.listAccessListConnections("kv-a") }
         }
     }
 }

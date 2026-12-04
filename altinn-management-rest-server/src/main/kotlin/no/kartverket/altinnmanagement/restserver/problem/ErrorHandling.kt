@@ -29,6 +29,8 @@ internal val invalidPageToken = FieldError(
     "pageToken is not valid, or the list has changed since it was given. Start again without it",
 )
 
+internal class ConnectionNotFoundException(detail: String) : RuntimeException(detail)
+
 internal fun StatusPagesConfig.errorResponses() {
     exception<BadRequestException> { call, cause ->
         val causes = generateSequence<Throwable>(cause) { it.cause }.joinToString(" caused by ") { it.javaClass.name }
@@ -45,6 +47,9 @@ internal fun StatusPagesConfig.errorResponses() {
         call.respondProblem(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, cause.message)
     }
     exception<PolicyNotFoundException> { call, cause ->
+        call.respondProblem(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, cause.message)
+    }
+    exception<ConnectionNotFoundException> { call, cause ->
         call.respondProblem(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, cause.message)
     }
     exception<ResourceAlreadyExistsException> { call, _ ->

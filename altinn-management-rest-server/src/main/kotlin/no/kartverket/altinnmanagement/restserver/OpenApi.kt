@@ -58,8 +58,8 @@ private fun JsonSchema.notNull(): JsonSchema {
     return copy(type = types.singleOrNull() ?: JsonSchema.SchemaType.AnyOf(types))
 }
 
-internal fun Parameters.Builder.idPath(example: String) {
-    path("id") {
+internal fun Parameters.Builder.idPath(example: String, name: String = "id") {
+    path(name) {
         required = true
         description = "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `$example`."
         schema = JsonSchema(type = JsonType.STRING, pattern = "^[a-z0-9_-]{4,}$")
@@ -152,8 +152,7 @@ internal fun malformedBodyExample(detail: String) =
 internal fun rejectedByAltinnExample(detail: String) =
     "RejectedByAltinn" to ErrorResponse.of(ProblemType.UPSTREAM_REJECTED, HttpStatusCode.BadRequest, detail)
 
-internal val invalidIdExample =
-    "InvalidId" to validationError(FieldError("id", ValidationCode.INVALID_FORMAT, "id must be 4 or more of a-z, 0-9, _ and -"))
+internal val invalidIdExample = "InvalidId" to validationError(invalidResourceId("id"))
 
 internal val missingClientCertificateExample = "MissingClientCertificate" to
     validationError(FieldError(CLIENT_CERTIFICATE_HEADER, ValidationCode.MISSING, "$CLIENT_CERTIFICATE_HEADER is required"))

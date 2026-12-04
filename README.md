@@ -134,6 +134,9 @@ setting them yourself.
 | `GET /api/accesslists/{id}/members`                         | Lists the members of an access list, a page at a time                   |
 | `PUT /api/accesslists/{id}/members/{organisationNumber}`    | Adds an organisation to an access list                                  |
 | `DELETE /api/accesslists/{id}/members/{organisationNumber}` | Removes an organisation from an access list                             |
+| `GET /api/accesslists/{id}/resources`                       | Lists the resources an access list is connected to                      |
+| `PUT /api/accesslists/{id}/resources/{resourceId}`          | Connects an access list to a resource, or changes its actions           |
+| `DELETE /api/accesslists/{id}/resources/{resourceId}`       | Disconnects an access list from a resource                              |
 | `GET /openapi`                                              | The OpenAPI spec as JSON                                                |
 | `GET /health/live`                                          | Liveness probe for the platform, left out of the spec                   |
 
