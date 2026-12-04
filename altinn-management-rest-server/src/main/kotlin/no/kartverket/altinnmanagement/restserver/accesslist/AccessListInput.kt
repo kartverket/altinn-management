@@ -31,8 +31,8 @@ internal fun pageToken(values: List<String>?): String? {
 }
 
 /**
- * Altinn takes any id for a list, but ours follow the rule for a resource's id, since the same prefixes give access to
- * both.
+ * Altinn takes any id for a list, but ours follow the rule for a resource's id, since the same `exact` ids and
+ * prefixes give access to both.
  */
 internal fun accessListId(name: String, value: String): String = resourceId(name, value).value
 

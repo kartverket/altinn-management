@@ -3745,7 +3745,7 @@
             },
             "get": {
                 "summary": "List Kartverket's access lists",
-                "description": "Gets Kartverket's access lists from Altinn, from every page Altinn gives, or with `resource`, only the lists connected to that resource. When filtering is on, this API only returns the lists whose id starts with one of the calling app's prefixes for resources. An `exact` resource id gives no access to a list. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets.",
+                "description": "Gets Kartverket's access lists from Altinn, from every page Altinn gives, or with `resource`, only the lists connected to that resource. When filtering is on, this API only returns the lists whose id is one of the calling app's `exact` resource ids or starts with one of its prefixes for resources. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets.",
                 "parameters": [
                     {
                         "name": "resource",

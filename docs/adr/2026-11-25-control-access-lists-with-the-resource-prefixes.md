@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. Partly superseded by
+[Let an exact id give access to the list with the same id](2026-12-02-let-an-exact-id-give-access-to-the-list-with-the-same-id.md).
 
 ## Context
 

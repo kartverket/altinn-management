@@ -79,13 +79,13 @@ class ListAccessListsTest {
     }
 
     @Test
-    fun `lists only the lists under one of the calling app's prefixes for resources, not its exact ids`() = testServer(
+    fun `lists only the lists that are the calling app's exact ids or under one of its prefixes for resources`() = testServer(
         altinn = altinn("kv-matrikkel-kunder", "nrl-kunder", "res-exact"),
         filtering = filteringAllowing("""{"exact":["res-exact"],"prefix":["nrl-"]}"""),
     ) {
         val response = client.get("/api/accesslists") { header(CLIENT_CERTIFICATE_HEADER, certificate) }
 
-        assertEquals(listOf("nrl-kunder"), response.accessLists().map { it.accessListId })
+        assertEquals(listOf("nrl-kunder", "res-exact"), response.accessLists().map { it.accessListId })
     }
 
     @Test
@@ -99,13 +99,13 @@ class ListAccessListsTest {
         }
 
     @Test
-    fun `lists only the connected lists under one of the calling app's prefixes for resources`() = testServer(
-        altinn = altinnConnecting("kv-b" to true, "nrl-a" to true, "nrl-c" to false),
+    fun `lists only the connected lists that are the calling app's exact ids or under one of its prefixes for resources`() = testServer(
+        altinn = altinnConnecting("kv-a" to true, "kv-b" to true, "nrl-a" to true, "nrl-c" to false),
         filtering = filteringAllowing("""{"exact":["kv-b"],"prefix":["nrl-"]}"""),
     ) {
         val response = client.get("/api/accesslists?resource=kv-geonorge") { header(CLIENT_CERTIFICATE_HEADER, certificate) }
 
-        assertEquals(listOf("nrl-a"), response.accessLists().map { it.accessListId })
+        assertEquals(listOf("kv-b", "nrl-a"), response.accessLists().map { it.accessListId })
     }
 
     @Test

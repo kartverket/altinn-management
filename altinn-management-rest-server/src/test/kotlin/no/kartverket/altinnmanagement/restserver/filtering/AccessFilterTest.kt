@@ -39,9 +39,10 @@ class AccessFilterTest {
     }
 
     @Test
-    fun `allows an access list only when it starts with a prefix for resources, not when it is an exact resource id`() {
+    fun `allows an access list whose id is an exact resource id or starts with a prefix for resources`() {
         assertTrue(filter.allows(accessList("res-prefix-kunder")))
-        assertFalse(filter.allows(accessList("res-exact")))
+        assertTrue(filter.allows(accessList("res-exact")))
+        assertFalse(filter.allows(accessList("res-exact-2")))
         assertFalse(filter.allows(accessList("kv-matrikkel-kunder")))
     }
 
