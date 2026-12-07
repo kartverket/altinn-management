@@ -8,6 +8,7 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import no.kartverket.altinnmanagement.client.AccessManagementClient
 import no.kartverket.altinnmanagement.client.AltinnEnvironment
 import no.kartverket.altinnmanagement.client.ResourceRegistryClient
 import no.kartverket.altinnmanagement.client.auth.AccessToken
@@ -24,7 +25,13 @@ internal fun testServer(
     accessTokenProvider: AccessTokenProvider = testAccessTokenProvider,
     block: suspend ApplicationTestBuilder.() -> Unit,
 ) = testApplication {
-    application { module(testResourceRegistryClient(altinn, accessTokenProvider), filtering) }
+    application {
+        module(
+            testResourceRegistryClient(altinn, accessTokenProvider),
+            testAccessManagementClient(altinn),
+            filtering,
+        )
+    }
     block()
 }
 
@@ -38,6 +45,9 @@ internal fun testResourceRegistryClient(
     httpClient: OutgoingHttpClient = unexpectedCall,
     accessTokenProvider: AccessTokenProvider = testAccessTokenProvider,
 ) = ResourceRegistryClient(AltinnEnvironment.TT02.platformBaseUrl, httpClient, accessTokenProvider)
+
+internal fun testAccessManagementClient(httpClient: OutgoingHttpClient = unexpectedCall) =
+    AccessManagementClient(AltinnEnvironment.TT02.platformBaseUrl, httpClient)
 
 private val unexpectedCall = OutgoingHttpClient { error("unexpected call to ${it.url}") }
 

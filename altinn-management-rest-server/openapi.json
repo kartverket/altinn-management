@@ -5045,6 +5045,128 @@
                     }
                 }
             }
+        },
+        "/api/accesspackages": {
+            "get": {
+                "summary": "List Altinn's access packages",
+                "description": "Gets every access package from Altinn, with its area and group, in Norwegian Bokmål. The packages are Altinn's, not Kartverket's, so filtering does not apply. Use a package's `urn` as a subject in a policy when `isResourcePolicyAvailable` is true.",
+                "parameters": [
+                    {
+                        "name": "X-Request-ID",
+                        "in": "header",
+                        "description": "An id to find this call by in this API's logs. Up to 128 ASCII letters, digits, `-`, `_`, `.` and `:`. Without it, or with any other value, this API makes a new one. Every response has the id in its `X-Request-Id` header.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "3f2b8c1e-7d4a-4f0e-9b6a-2c5d8e1f4a7b"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Every access package in Altinn. The list is empty if Altinn has none.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AccessPackage"
+                                    }
+                                },
+                                "examples": {
+                                    "AccessPackages": {
+                                        "value": [
+                                            {
+                                                "id": "0195efb8-7c80-7642-b9b8-c748ee4fecd4",
+                                                "urn": "urn:altinn:accesspackage:tinglysing-eiendom",
+                                                "name": "Tinglysing eiendom",
+                                                "description": "Denne tilgangspakken gir fullmakter til tjenester knyttet til elektronisk tinglysing av rettigheter i eiendom.",
+                                                "area": {
+                                                    "urn": "accesspackage:area:bygg_anlegg_og_eiendom",
+                                                    "name": "Bygg, anlegg og eiendom",
+                                                    "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til bygg, anlegg og eiendom."
+                                                },
+                                                "group": {
+                                                    "name": "Bransje",
+                                                    "type": "Organisasjon"
+                                                },
+                                                "isDelegable": true,
+                                                "isAssignable": true,
+                                                "isResourcePolicyAvailable": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "This API could not get an answer from Altinn. Your request did not cause it.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "UpstreamError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:upstream-error",
+                                            "title": "A service this API depends on failed",
+                                            "status": 502,
+                                            "detail": "The call to Altinn failed"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "An unexpected error in this API.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "InternalError": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:internal-error",
+                                            "title": "Internal error",
+                                            "status": 500
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -5815,6 +5937,97 @@
                     "nextPageToken": {
                         "type": "string",
                         "description": "Send it as `pageToken` to get the next page. Left out on the last page. It stops working when the list changes."
+                    }
+                }
+            },
+            "AccessPackageArea": {
+                "type": "object",
+                "title": "AccessPackageArea",
+                "description": "The area of work the package is in.",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "urn": {
+                        "type": "string",
+                        "description": "The area's URN, like `accesspackage:area:bygg_anlegg_og_eiendom`."
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "The area's name."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What the area covers."
+                    }
+                }
+            },
+            "AccessPackageGroup": {
+                "type": "object",
+                "title": "AccessPackageGroup",
+                "description": "The group of areas the package is in.",
+                "required": [
+                    "name"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "The group's name."
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "The kind of party the packages are for: `Organisasjon` or `Person`."
+                    }
+                }
+            },
+            "AccessPackage": {
+                "type": "object",
+                "title": "AccessPackage",
+                "description": "One of Altinn's access packages, with the values Altinn has, in Norwegian Bokmål. A field Altinn has no value for is left out. A policy grants the package by its `urn`, and an organisation's administrators give it to the people who act for the organisation.",
+                "required": [
+                    "id",
+                    "urn",
+                    "name",
+                    "area",
+                    "group",
+                    "isDelegable",
+                    "isAssignable",
+                    "isResourcePolicyAvailable"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The package's id in Altinn."
+                    },
+                    "urn": {
+                        "type": "string",
+                        "description": "The package as a subject in a policy, like `urn:altinn:accesspackage:tinglysing-eiendom`."
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "The package's name."
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What the package gives access to."
+                    },
+                    "area": {
+                        "$ref": "#/components/schemas/AccessPackageArea"
+                    },
+                    "group": {
+                        "$ref": "#/components/schemas/AccessPackageGroup"
+                    },
+                    "isDelegable": {
+                        "type": "boolean",
+                        "description": "Whether the people who have the package can give it on to others."
+                    },
+                    "isAssignable": {
+                        "type": "boolean",
+                        "description": "Whether an organisation's administrators can give the package to someone."
+                    },
+                    "isResourcePolicyAvailable": {
+                        "type": "boolean",
+                        "description": "Whether Altinn lets a resource's policy grant the package."
                     }
                 }
             }

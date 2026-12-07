@@ -88,7 +88,8 @@ curl -i localhost:8080/api/maskinportenschemas
 ```
 
 `.env.example` sets `ALTINN_ENVIRONMENT` to `LOCAL`, so the server talks to the mock instead of Altinn, and needs no
-real Maskinporten client. The mock starts from a few of Kartverket's resources each time. See its
+real Maskinporten client. The mock does not play Altinn's access packages, so `GET /api/accesspackages` reads them
+from TT02, which gives them without a token. The mock starts from a few of Kartverket's resources each time. See its
 [README](mock-api/README.md) for what it plays and how closely it follows Altinn.
 
 The mock also plays the filtering service, and gives every caller access to the resources that start with `nrl-` and
@@ -134,6 +135,7 @@ setting them yourself.
 | `GET /api/accesslists/{id}/members`                         | Lists the members of an access list, a page at a time                   |
 | `PUT /api/accesslists/{id}/members/{organisationNumber}`    | Adds an organisation to an access list                                  |
 | `DELETE /api/accesslists/{id}/members/{organisationNumber}` | Removes an organisation from an access list                             |
+| `GET /api/accesspackages`                                   | Lists Altinn's access packages, to use as subjects in a policy          |
 | `GET /openapi`                                              | The OpenAPI spec as JSON                                                |
 | `GET /health/live`                                          | Liveness probe for the platform, left out of the spec                   |
 
@@ -187,6 +189,12 @@ val schema = client.getMaskinportenSchema(ResourceId.of("kv-matrikkel-brukernavn
 `listMaskinportenSchemas` gives Kartverket's resources of type `MaskinportenSchema`. `getMaskinportenSchema` gives
 `null` when Altinn has no resource with the id, or one of another type or owned by another organisation.
 `ResourceId.of` takes 4 or more of `a-z`, `0-9`, `_` and `-`, like Altinn.
+
+`AccessManagementClient` reads Altinn's access packages, which Altinn gives without a token:
+
+```kotlin
+val packages = AccessManagementClient(AltinnEnvironment.TT02.platformBaseUrl, httpClient).listAccessPackages()
+```
 
 A call throws an `AltinnException` when Altinn cannot be called, answers with an error, or gives an answer the client
 cannot read. When Altinn answered, it has Altinn's status and body.
@@ -268,6 +276,7 @@ The build fails if the checked-in `openapi.json` is stale. Regenerate it after c
 | Resource Registry API               | https://docs.altinn.studio/nb/api/resourceregistry/                              |
 | Altinn's guides for resource owners | https://docs.altinn.studio/nb/authorization/guides/resource-owner/               |
 | Resource Registry source code       | https://github.com/Altinn/altinn-auth/tree/main/src/apps/Altinn.ResourceRegistry |
+| Access Management source code       | https://github.com/Altinn/altinn-auth/tree/main/src/apps/Altinn.AccessManagement |
 | Altinn Studio documentation         | https://docs.altinn.studio                                                       |
 | Maskinporten                        | https://docs.digdir.no/docs/Maskinporten                                         |
 | Altinn TT02 (test)                  | https://tt02.altinn.no                                                           |
