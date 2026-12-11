@@ -17,9 +17,12 @@ import io.ktor.server.routing.openapi.hide
 import io.ktor.server.routing.routing
 import io.ktor.utils.io.ExperimentalKtorApi
 import kotlinx.serialization.json.Json
+import no.kartverket.altinnmanagement.client.AccessManagementMetadataClient
 import no.kartverket.altinnmanagement.client.ResourceRegistryClient
 import no.kartverket.altinnmanagement.restserver.accesslist.accessLists
+import no.kartverket.altinnmanagement.restserver.accesspackage.accessPackages
 import no.kartverket.altinnmanagement.restserver.config.AppConfig
+import no.kartverket.altinnmanagement.restserver.config.accessManagementMetadataClient
 import no.kartverket.altinnmanagement.restserver.config.externalFiltering
 import no.kartverket.altinnmanagement.restserver.config.file
 import no.kartverket.altinnmanagement.restserver.config.loadApplicationConfig
@@ -45,6 +48,7 @@ fun main() {
     embeddedServer(Netty, port = config.port) {
         module(
             client = resourceRegistryClient(config),
+            accessManagementMetadataClient = accessManagementMetadataClient(config),
             externalFiltering = externalFiltering(config),
             accessLog = config.accessLog,
             accessLogHealth = config.accessLogHealth,
@@ -55,6 +59,7 @@ fun main() {
 @OptIn(ExperimentalKtorApi::class)
 fun Application.module(
     client: ResourceRegistryClient,
+    accessManagementMetadataClient: AccessManagementMetadataClient,
     externalFiltering: ExternalFiltering,
     accessLog: Boolean = true,
     accessLogHealth: Boolean = false,
@@ -75,5 +80,6 @@ fun Application.module(
         maskinportenSchemas(client, externalFiltering)
         genericAccessResources(client, externalFiltering)
         accessLists(client, externalFiltering)
+        accessPackages(accessManagementMetadataClient)
     }
 }

@@ -28,9 +28,10 @@ scripts/dev.sh           # run the server on :8080 with the variables in .env
 - A new setting goes in `application.yaml` as `"$?ENV_VAR"`, in `.env.example` and in the environment variable table
   in the README. Its errors name the `application.yaml` key and end with `(see .env.example)`, like the helpers in
   `config/Config.kt`.
-- The server's code is grouped by feature. `maskinportenschema/`, `genericaccessresource/` and `accesslist/` each hold
-  their routes (`Route.maskinportenSchemas(...)`, `Route.genericAccessResources(...)`, `Route.accessLists(...)`), their
-  OpenAPI operations, their models and their request validation. `problem/` holds the error answers, `observability/`
+- The server's code is grouped by feature. `maskinportenschema/`, `genericaccessresource/`, `accesslist/` and
+  `accesspackage/` each hold their routes (`Route.maskinportenSchemas(...)`, `Route.genericAccessResources(...)`,
+  `Route.accessLists(...)`, `Route.accessPackages(...)`), their OpenAPI operations, their models and their request
+  validation. `problem/` holds the error answers, `observability/`
   the call logging and the outgoing call log, `filtering/` the filtering service, and `config/` the settings and the
   clients built from them. The root keeps `Main.kt`, `OpenApi.kt` with the builders the operations share,
   `RequestInput.kt` with the shared checks, and `ResourceFields.kt` with the fields both resource types have. Tests sit

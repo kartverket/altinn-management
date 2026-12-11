@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import no.kartverket.altinnmanagement.restserver.filtering.CLIENT_CERTIFICATE_HEADER
 import no.kartverket.altinnmanagement.restserver.module
 import no.kartverket.altinnmanagement.restserver.noFiltering
+import no.kartverket.altinnmanagement.restserver.testAccessManagementMetadataClient
 import no.kartverket.altinnmanagement.restserver.testResourceRegistryClient
 import org.slf4j.LoggerFactory
 import kotlin.test.AfterTest
@@ -71,7 +72,7 @@ class LoggingTest {
         }
         testApplication {
             application {
-                module(testResourceRegistryClient(), noFiltering, accessLog)
+                module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering, accessLog)
                 routing {
                     get("/logs") {
                         call.application.log.info("before")
@@ -98,7 +99,7 @@ class LoggingTest {
 
     @Test
     fun `logs one line per request by default`() {
-        val logged = linesFor("/ok") { module(testResourceRegistryClient(), noFiltering) }
+        val logged = linesFor("/ok") { module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering) }
 
         assertTrue(
             logged.any { it.contains("/ok") },
@@ -108,7 +109,7 @@ class LoggingTest {
 
     @Test
     fun `the line has its own logger, so logback can route it apart from other logs`() {
-        linesFor("/ok") { module(testResourceRegistryClient(), noFiltering) }
+        linesFor("/ok") { module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering) }
         val event = appender.list.single { it.formattedMessage.contains("/ok") }
 
         assertEquals("access", event.loggerName)
@@ -116,7 +117,7 @@ class LoggingTest {
 
     @Test
     fun `logs nothing when switched off`() {
-        val logged = linesFor("/ok") { module(testResourceRegistryClient(), noFiltering, accessLog = false) }
+        val logged = linesFor("/ok") { module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering, accessLog = false) }
 
         assertFalse(
             logged.any { it.contains("/ok") },
@@ -126,7 +127,7 @@ class LoggingTest {
 
     @Test
     fun `leaves out the health checks by default`() {
-        val logged = linesFor("/health/live") { module(testResourceRegistryClient(), noFiltering) }
+        val logged = linesFor("/health/live") { module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering) }
 
         assertFalse(
             logged.any { it.contains("/health/live") },
@@ -136,7 +137,7 @@ class LoggingTest {
 
     @Test
     fun `logs the health checks when they are switched on`() {
-        val logged = linesFor("/health/live") { module(testResourceRegistryClient(), noFiltering, accessLogHealth = true) }
+        val logged = linesFor("/health/live") { module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering, accessLogHealth = true) }
 
         assertTrue(
             logged.any { it.contains("/health/live") },
@@ -147,7 +148,7 @@ class LoggingTest {
     @Test
     fun `logs no health checks when the access log is switched off`() {
         val logged = linesFor("/health/live") {
-            module(testResourceRegistryClient(), noFiltering, accessLog = false, accessLogHealth = true)
+            module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering, accessLog = false, accessLogHealth = true)
         }
 
         assertFalse(
@@ -247,7 +248,7 @@ class LoggingTest {
         val replied = mutableListOf<String?>()
         testApplication {
             application {
-                module(testResourceRegistryClient(), noFiltering)
+                module(testResourceRegistryClient(), testAccessManagementMetadataClient(), noFiltering)
                 okRoute()
             }
             replied += client.get("/ok") { header(HttpHeaders.XRequestId, "abc-123") }.headers[HttpHeaders.XRequestId]
