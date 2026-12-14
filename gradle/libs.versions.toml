@@ -5,11 +5,11 @@ ktlint-gradle = "14.2.0"
 logback = "1.6.8"
 logstash-logback-encoder = "9.0"
 jackson = "3.3.0"
-netty = "4.2.21.Final"
+netty = "4.2.22.Final"
 jib = "3.5.5"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
-nimbus-jose-jwt = "10.11"
+nimbus-jose-jwt = "10.11.1"
 zstd-jni = "1.6.0-1"
 
 [libraries]
