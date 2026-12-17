@@ -31,17 +31,17 @@ import no.kartverket.altinnmanagement.restserver.validationError
 import no.kartverket.altinnmanagement.restserver.withRequiredNotNull
 
 private val exampleAccessList = AccessList(
-    accessListId = "kv-matrikkel-kunder",
-    urn = "urn:altinn:access-list:kv:kv-matrikkel-kunder",
-    name = "Matrikkel customers",
-    description = "Organisations with an agreement to use the Matrikkel API.",
+    accessListId = "acme-weather-customers",
+    urn = "urn:altinn:access-list:acme:acme-weather-customers",
+    name = "Weather API customers",
+    description = "Organisations with an agreement to use the Weather API.",
     createdAt = "2026-11-20T10:15:30.123456+00:00",
     updatedAt = "2026-11-21T08:00:00.000000+00:00",
 )
 
 internal val accessListsListOperation: Operation.Builder.() -> Unit = {
-    summary = "List Kartverket's access lists"
-    description = "Gets Kartverket's access lists from Altinn, from every page Altinn gives, or with `resource`, only " +
+    summary = "List the owner's access lists"
+    description = "Gets the owner's access lists from Altinn, from every page Altinn gives, or with `resource`, only " +
         "the lists connected to that resource. When filtering is on, this API only returns the lists whose id is one " +
         "of the calling app's `exact` resource ids or starts with one of its prefixes for resources. This API reads " +
         "which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets."
@@ -49,7 +49,7 @@ internal val accessListsListOperation: Operation.Builder.() -> Unit = {
     parameters {
         query("resource") {
             required = false
-            description = "Only the lists connected to this resource, for example `kv-geonorge`. It is a resource's " +
+            description = "Only the lists connected to this resource, for example `acme-records-lookup`. It is a resource's " +
                 "id: 4 or more of `a-z`, `0-9`, `_` and `-`. Send one resource, at most once."
             schema = JsonSchema(type = JsonType.STRING, pattern = "^[a-z0-9_-]{4,}$")
         }
@@ -59,7 +59,7 @@ internal val accessListsListOperation: Operation.Builder.() -> Unit = {
 
     responses {
         HttpStatusCode.OK {
-            description = "Kartverket's access lists, only those connected to `resource` when it is sent, and when " +
+            description = "The owner's access lists, only those connected to `resource` when it is sent, and when " +
                 "filtering is on, only those the calling app has access to. The list is empty if there are none."
             headers { requestId() }
             ContentType.Application.Json {
@@ -87,12 +87,12 @@ internal val accessListsListOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListGetOperation: Operation.Builder.() -> Unit = {
     summary = "Get an access list"
-    description = "Gets Kartverket's access list with this id from Altinn."
+    description = "Gets the owner's access list with this id from Altinn."
 
     parameters {
         path("id") {
             required = true
-            description = "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included."
+            description = "The list's id, for example `acme-weather-customers`. Altinn matches it exactly, case included."
             schema = JsonSchema(type = JsonType.STRING)
         }
         requestId()
@@ -108,7 +108,7 @@ internal val accessListGetOperation: Operation.Builder.() -> Unit = {
             }
         }
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway("This API could not get an answer from Altinn. Your request did not cause it.")
 
@@ -117,27 +117,27 @@ internal val accessListGetOperation: Operation.Builder.() -> Unit = {
 }
 
 private val exampleNewAccessList = NewAccessList(
-    accessListId = "kv-matrikkel-kunder",
-    name = "Matrikkel customers",
-    description = "Organisations with an agreement to use the Matrikkel API.",
+    accessListId = "acme-weather-customers",
+    name = "Weather API customers",
+    description = "Organisations with an agreement to use the Weather API.",
 )
 
 private val exampleAccessListRequest = AccessListRequest(
-    name = "Matrikkel customers",
-    description = "Organisations with an agreement to use the Matrikkel API.",
+    name = "Weather API customers",
+    description = "Organisations with an agreement to use the Weather API.",
 )
 
 private fun Parameters.Builder.accessListIdPath() {
     path("id") {
         required = true
-        description = "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`."
+        description = "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`."
         schema = JsonSchema(type = JsonType.STRING, pattern = "^[a-z0-9_-]{4,}$")
     }
 }
 
 internal val accessListCreateOperation: Operation.Builder.() -> Unit = {
     summary = "Create an access list"
-    description = "Creates an access list in Altinn, owned by Kartverket, with no members and connected to no " +
+    description = "Creates an access list in Altinn, in the owner's name, with no members and connected to no " +
         "resource. This API checks the id and the name first, and Altinn checks the list again."
 
     parameters {
@@ -180,7 +180,7 @@ internal val accessListCreateOperation: Operation.Builder.() -> Unit = {
         )
 
         conflict(
-            "Kartverket already has an access list with this id in Altinn.",
+            "The owner already has an access list with this id in Altinn.",
             "Altinn already has an access list with this id",
         )
 
@@ -195,7 +195,7 @@ internal val accessListCreateOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListPutOperation: Operation.Builder.() -> Unit = {
     summary = "Change an access list"
-    description = "Replaces the name and description of Kartverket's access list with this id in Altinn. Send both: " +
+    description = "Replaces the name and description of the owner's access list with this id in Altinn. Send both: " +
         "a description that is left out is emptied. The list's members and the resources it is connected to are kept " +
         "as they are. A list that does not exist gives `404`, and is not created."
 
@@ -231,7 +231,7 @@ internal val accessListPutOperation: Operation.Builder.() -> Unit = {
             malformedBodyExample("The body must be a JSON object with only this API's fields, each of the right type"),
         )
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
@@ -244,7 +244,7 @@ internal val accessListPutOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListDeleteOperation: Operation.Builder.() -> Unit = {
     summary = "Delete an access list"
-    description = "Deletes Kartverket's access list with this id from Altinn."
+    description = "Deletes the owner's access list with this id from Altinn."
 
     parameters {
         accessListIdPath()
@@ -263,7 +263,7 @@ internal val accessListDeleteOperation: Operation.Builder.() -> Unit = {
 
         badRequest("The id is not valid. Nothing was deleted.", invalidIdExample)
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
@@ -292,13 +292,13 @@ private fun Parameters.Builder.organisationNumberPath() {
 
 internal val accessListMembersListOperation: Operation.Builder.() -> Unit = {
     summary = "List the members of an access list"
-    description = "Gets one page of up to 100 members of Kartverket's access list with this id from Altinn. Send " +
+    description = "Gets one page of up to 100 members of the owner's access list with this id from Altinn. Send " +
         "`nextPageToken` from one page as `pageToken` to get the next."
 
     parameters {
         path("id") {
             required = true
-            description = "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included."
+            description = "The list's id, for example `acme-weather-customers`. Altinn matches it exactly, case included."
             schema = JsonSchema(type = JsonType.STRING)
         }
         query("pageToken") {
@@ -326,7 +326,7 @@ internal val accessListMembersListOperation: Operation.Builder.() -> Unit = {
             "InvalidPageToken" to validationError(invalidPageToken),
         )
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway("This API could not get an answer from Altinn, or a token from Maskinporten. Your request did not cause it.")
 
@@ -336,7 +336,7 @@ internal val accessListMembersListOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListMemberAddOperation: Operation.Builder.() -> Unit = {
     summary = "Add an organisation to an access list"
-    description = "Adds the organisation to Kartverket's access list with this id in Altinn. An organisation that " +
+    description = "Adds the organisation to the owner's access list with this id in Altinn. An organisation that " +
         "is already on the list gives the same answer."
 
     parameters {
@@ -359,7 +359,7 @@ internal val accessListMemberAddOperation: Operation.Builder.() -> Unit = {
             unknownOrganisationExample,
         )
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
@@ -372,7 +372,7 @@ internal val accessListMemberAddOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListMemberRemoveOperation: Operation.Builder.() -> Unit = {
     summary = "Remove an organisation from an access list"
-    description = "Removes the organisation from Kartverket's access list with this id in Altinn. An organisation " +
+    description = "Removes the organisation from the owner's access list with this id in Altinn. An organisation " +
         "that is not on the list gives the same answer."
 
     parameters {
@@ -395,7 +395,7 @@ internal val accessListMemberRemoveOperation: Operation.Builder.() -> Unit = {
             unknownOrganisationExample,
         )
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +
@@ -407,7 +407,7 @@ internal val accessListMemberRemoveOperation: Operation.Builder.() -> Unit = {
 }
 
 private val exampleConnection = AccessListConnection(
-    resourceId = "kv-matrikkel-api",
+    resourceId = "acme-weather-api",
     actions = listOf("read"),
     createdAt = "2026-11-20T10:15:30.123456+00:00",
     updatedAt = "2026-11-21T08:00:00.000000+00:00",
@@ -417,7 +417,7 @@ private val invalidResourceIdExample = "InvalidResourceId" to validationError(in
 
 internal val accessListConnectionsOperation: Operation.Builder.() -> Unit = {
     summary = "List the resources an access list is connected to"
-    description = "Gets the resources Kartverket's access list with this id is connected to, from every page Altinn " +
+    description = "Gets the resources the owner's access list with this id is connected to, from every page Altinn " +
         "gives, with the actions each connection is for. When filtering is on, this API only returns the connections " +
         "to resources the calling app has access to, by the resource's id. Unlike the lists of resources, it does not " +
         "check the resources' scopes. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, " +
@@ -426,7 +426,7 @@ internal val accessListConnectionsOperation: Operation.Builder.() -> Unit = {
     parameters {
         path("id") {
             required = true
-            description = "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included."
+            description = "The list's id, for example `acme-weather-customers`. Altinn matches it exactly, case included."
             schema = JsonSchema(type = JsonType.STRING)
         }
         clientCertificate()
@@ -450,7 +450,7 @@ internal val accessListConnectionsOperation: Operation.Builder.() -> Unit = {
             missingClientCertificateExample,
         )
 
-        notFound("Kartverket has no access list with this id in Altinn.", "There is no access list with this id")
+        notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
 
         badGateway(
             "This API could not get an answer from Altinn, a token from Maskinporten, or an answer from the service " +
@@ -464,14 +464,14 @@ internal val accessListConnectionsOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListConnectOperation: Operation.Builder.() -> Unit = {
     summary = "Connect an access list to a resource"
-    description = "Connects Kartverket's access list with this id to Kartverket's resource, a MaskinportenSchema or " +
+    description = "Connects the owner's access list with this id to a resource of the owner's, a MaskinportenSchema or " +
         "a GenericAccessResource, for the actions sent, or for every action when none are sent. A connection that is " +
         "there already gets the actions sent in place of its own. The connection only counts when the resource's " +
         "access list mode is `Enabled`."
 
     parameters {
         accessListIdPath()
-        idPath("kv-matrikkel-api", name = "resourceId")
+        idPath("acme-weather-api", name = "resourceId")
         requestId()
     }
 
@@ -504,7 +504,7 @@ internal val accessListConnectOperation: Operation.Builder.() -> Unit = {
         )
 
         notFound(
-            "Kartverket has no access list with this id, or no resource with this id, in Altinn. A resource of " +
+            "The owner has no access list with this id, or no resource with this id, in Altinn. A resource of " +
                 "another organisation's counts as none.",
             NO_LIST_OR_RESOURCE,
         )
@@ -520,11 +520,11 @@ internal val accessListConnectOperation: Operation.Builder.() -> Unit = {
 
 internal val accessListDisconnectOperation: Operation.Builder.() -> Unit = {
     summary = "Disconnect an access list from a resource"
-    description = "Removes the connection between Kartverket's access list with this id and the resource."
+    description = "Removes the connection between the owner's access list with this id and the resource."
 
     parameters {
         accessListIdPath()
-        idPath("kv-matrikkel-api", name = "resourceId")
+        idPath("acme-weather-api", name = "resourceId")
         requestId()
     }
 
@@ -540,7 +540,7 @@ internal val accessListDisconnectOperation: Operation.Builder.() -> Unit = {
 
         badRequest("An id is not valid. Nothing was changed.", invalidIdExample, invalidResourceIdExample)
 
-        notFound("Kartverket has no access list with this id in Altinn, or it is not connected to the resource.", NO_CONNECTION)
+        notFound("The owner has no access list with this id in Altinn, or it is not connected to the resource.", NO_CONNECTION)
 
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +

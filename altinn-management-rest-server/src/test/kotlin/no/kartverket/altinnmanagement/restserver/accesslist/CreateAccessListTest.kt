@@ -25,7 +25,7 @@ class CreateAccessListTest {
     private val sent = mutableListOf<OutgoingRequest>()
 
     private fun altinn(status: Int = 200) =
-        altinnAnswering(sent, status, if (status == 200) altinnList("kv-ny", "Ny", "Om lista") else "")
+        altinnAnswering(sent, status, if (status == 200) altinnList("acme-ny", "Ny", "Om lista") else "")
 
     private suspend fun ApplicationTestBuilder.create(body: String) = client.post("/api/accesslists") {
         contentType(ContentType.Application.Json)
@@ -33,31 +33,31 @@ class CreateAccessListTest {
     }
 
     @Test
-    fun `creates the list in Altinn, only if Kartverket has none with the id, and answers 201 with it and where to get it`() =
+    fun `creates the list in Altinn, only if Acme has none with the id, and answers 201 with it and where to get it`() =
         testServer(altinn()) {
-            val response = create("""{"accessListId":"kv-ny","name":"Ny","description":"Om lista"}""")
+            val response = create("""{"accessListId":"acme-ny","name":"Ny","description":"Om lista"}""")
 
             assertEquals(HttpStatusCode.Created, response.status)
-            assertEquals("/api/accesslists/kv-ny", response.headers[HttpHeaders.Location])
-            assertEquals(accessList("kv-ny", "Ny", "Om lista"), response.accessList())
+            assertEquals("/api/accesslists/acme-ny", response.headers[HttpHeaders.Location])
+            assertEquals(accessList("acme-ny", "Ny", "Om lista"), response.accessList())
             val request = sent.single()
             assertEquals(HttpMethod.PUT, request.method)
-            assertEquals("$ALTINN_LISTS/kv-ny", request.url.toString())
+            assertEquals("$ALTINN_LISTS/acme-ny", request.url.toString())
             assertEquals("*", request.headers["If-None-Match"])
             assertEquals("Bearer $TEST_TOKEN", request.headers["Authorization"])
             assertEquals("""{"name":"Ny","description":"Om lista"}""", request.body!!.decodeToString())
         }
 
     @Test
-    fun `gives 409 when Kartverket has a list with the id`() = testServer(altinn(status = 412)) {
-        create("""{"accessListId":"kv-ny","name":"Ny"}""").assertProblem(
+    fun `gives 409 when Acme has a list with the id`() = testServer(altinn(status = 412)) {
+        create("""{"accessListId":"acme-ny","name":"Ny"}""").assertProblem(
             ErrorResponse.of(ProblemType.CONFLICT, HttpStatusCode.Conflict, "Altinn already has an access list with this id"),
         )
     }
 
     @Test
     fun `gives 400 for an id with a colon or capital letters, without asking Altinn`() = testServer(altinn()) {
-        for (id in listOf("kv:ny", "KV-NY")) {
+        for (id in listOf("acme:ny", "ACME-NY")) {
             create("""{"accessListId":"$id","name":"Ny"}""").assertProblem(invalidId("accessListId"))
         }
 

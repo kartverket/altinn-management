@@ -3,6 +3,8 @@ server:
 
 altinn:
   environment: "$?ALTINN_ENVIRONMENT"
+  organisationNumber: "$?ALTINN_ORGANISATION_NUMBER"
+  orgCode: "$?ALTINN_ORG_CODE"
 
 accessLog:
   enabled: "$?ACCESS_LOG_ENABLED"

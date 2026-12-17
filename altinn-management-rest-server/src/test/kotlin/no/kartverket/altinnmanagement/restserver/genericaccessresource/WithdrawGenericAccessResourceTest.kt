@@ -41,7 +41,7 @@ class WithdrawGenericAccessResourceTest {
         }
     }
 
-    private suspend fun ApplicationTestBuilder.withdraw(id: String = "kv-matrikkel-brukernavn") =
+    private suspend fun ApplicationTestBuilder.withdraw(id: String = "acme-matrikkel-brukernavn") =
         client.put("/api/genericaccessresources/$id/withdraw")
 
     private val puts get() = sent.filter { it.method == HttpMethod.PUT }
@@ -62,7 +62,7 @@ class WithdrawGenericAccessResourceTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         val resource = Json.decodeFromString(GenericAccessResource.serializer(), response.bodyAsText())
-        assertEquals("kv-matrikkel-brukernavn", resource.resourceId)
+        assertEquals("acme-matrikkel-brukernavn", resource.resourceId)
         assertEquals("Withdrawn", resource.status)
         assertEquals(false, resource.delegable)
         assertEquals(false, resource.visible)
@@ -77,7 +77,7 @@ class WithdrawGenericAccessResourceTest {
 
     @Test
     fun `gives 400 for an id Altinn would not accept, without asking Altinn`() = testServer(altinn()) {
-        withdraw("Kv-matrikkel").assertProblem(
+        withdraw("Acme-matrikkel").assertProblem(
             ErrorResponse.of(
                 ProblemType.VALIDATION_ERROR,
                 HttpStatusCode.BadRequest,

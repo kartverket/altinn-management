@@ -47,7 +47,7 @@ class PutGenericAccessResourcePolicyTest {
               "description": "Datasets",
               "subjects": [["urn:altinn:accesspackage:eksplisitt"]],
               "actions": ["download"],
-              "subResources": [{ "urn:kv:geonorge": "dataset" }]
+              "subResources": [{ "urn:acme:geonorge": "dataset" }]
             }
           ]
         }
@@ -55,7 +55,7 @@ class PutGenericAccessResourcePolicyTest {
 
     private fun policyFor(subject: String) = """{"rules":[{"subjects":[["$subject"]],"actions":["read"]}]}"""
 
-    private suspend fun ApplicationTestBuilder.putPolicy(body: String = geonorge, id: String = "kv-matrikkel-brukernavn") =
+    private suspend fun ApplicationTestBuilder.putPolicy(body: String = geonorge, id: String = "acme-matrikkel-brukernavn") =
         client.put("/api/genericaccessresources/$id/policy") {
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -82,7 +82,7 @@ class PutGenericAccessResourcePolicyTest {
 
         val request = sent.single { it.method != HttpMethod.GET }
         assertEquals(HttpMethod.PUT, request.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn/policy", request.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn/policy", request.url.toString())
         assertEquals(
             mapOf(
                 "Authorization" to "Bearer $TEST_TOKEN",
@@ -102,7 +102,7 @@ class PutGenericAccessResourcePolicyTest {
         assertTrue("${value}eksplisitt</xacml:AttributeValue>" in policy, policy)
         assertTrue("${value}download</xacml:AttributeValue>" in policy, policy)
         assertTrue("${value}dataset</xacml:AttributeValue>" in policy, policy)
-        assertTrue("""AttributeId="urn:kv:geonorge"""" in policy, policy)
+        assertTrue("""AttributeId="urn:acme:geonorge"""" in policy, policy)
         assertTrue("<xacml:Description>Datasets</xacml:Description>" in policy, policy)
         assertTrue("""Category="urn:altinn:minimum-authenticationlevel-org">""" in policy, policy)
     }
@@ -131,8 +131,8 @@ class PutGenericAccessResourcePolicyTest {
         val body = """
             {
               "rules": [
-                { "subjects": [["urn:altinn:rolecode:dagl", "eksplisitt", "urn:altinn:access-list:sperreliste", "URN:Altinn:Access-List:kv:testliste"], []], "actions": [], "effect": "Allow" },
-                { "actions": ["read", " "], "subResources": [{}, { "urn:kv:geonorge": " " }, { "urn:altinn:resource": "kv-annen" }] }
+                { "subjects": [["urn:altinn:rolecode:dagl", "eksplisitt", "urn:altinn:access-list:sperreliste", "URN:Altinn:Access-List:acme:testliste"], []], "actions": [], "effect": "Allow" },
+                { "actions": ["read", " "], "subResources": [{}, { "urn:acme:geonorge": " " }, { "urn:altinn:resource": "acme-annen" }] }
               ]
             }
         """.trimIndent()
@@ -147,14 +147,14 @@ class PutGenericAccessResourcePolicyTest {
                 FieldError(
                     "rules[0].subjects[0][2]",
                     ValidationCode.INVALID_FORMAT,
-                    "rules[0].subjects[0][2] must be one of Kartverket's access lists, as urn:altinn:access-list:kv:{list}, like " +
-                        "urn:altinn:access-list:kv:testliste",
+                    "rules[0].subjects[0][2] must be one of the owner's access lists, as urn:altinn:access-list:acme:{list}, like " +
+                        "urn:altinn:access-list:acme:testliste",
                 ),
                 FieldError(
                     "rules[0].subjects[0][3]",
                     ValidationCode.INVALID_FORMAT,
-                    "rules[0].subjects[0][3] must be one of Kartverket's access lists, as urn:altinn:access-list:kv:{list}, like " +
-                        "urn:altinn:access-list:kv:testliste",
+                    "rules[0].subjects[0][3] must be one of the owner's access lists, as urn:altinn:access-list:acme:{list}, like " +
+                        "urn:altinn:access-list:acme:testliste",
                 ),
                 FieldError("rules[0].subjects[1]", ValidationCode.MISSING, "rules[0].subjects[1] is required"),
                 FieldError("rules[0].actions", ValidationCode.MISSING, "rules[0].actions is required"),
@@ -179,11 +179,11 @@ class PutGenericAccessResourcePolicyTest {
     }
 
     @Test
-    fun `sends an access list Kartverket owns`() = testServer(altinn()) {
-        assertEquals(HttpStatusCode.NoContent, putPolicy(policyFor("urn:altinn:access-list:kv:testliste")).status)
+    fun `sends an access list Acme owns`() = testServer(altinn()) {
+        assertEquals(HttpStatusCode.NoContent, putPolicy(policyFor("urn:altinn:access-list:acme:testliste")).status)
 
         val policy = sent.single { it.method != HttpMethod.GET }.body!!.decodeToString()
-        assertTrue(">kv:testliste</xacml:AttributeValue>" in policy, policy)
+        assertTrue(">acme:testliste</xacml:AttributeValue>" in policy, policy)
     }
 
     @Test
@@ -193,8 +193,8 @@ class PutGenericAccessResourcePolicyTest {
                 FieldError(
                     "rules[0].subjects[0][0]",
                     ValidationCode.INVALID_FORMAT,
-                    "rules[0].subjects[0][0] must be one of Kartverket's access lists, as urn:altinn:access-list:kv:{list}, like " +
-                        "urn:altinn:access-list:kv:testliste",
+                    "rules[0].subjects[0][0] must be one of the owner's access lists, as urn:altinn:access-list:acme:{list}, like " +
+                        "urn:altinn:access-list:acme:testliste",
                 ),
             ),
         )
@@ -226,7 +226,7 @@ class PutGenericAccessResourcePolicyTest {
 
     @Test
     fun `gives 400 when the id is not valid, without asking Altinn`() = testServer(altinn()) {
-        putPolicy(id = "KV-eksempel").assertProblem(
+        putPolicy(id = "ACME-eksempel").assertProblem(
             validationError(FieldError("id", ValidationCode.INVALID_FORMAT, "id must be 4 or more of a-z, 0-9, _ and -")),
         )
 

@@ -12,7 +12,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.TreeMap
 
-/** Kartverket's access lists in memory, each as Altinn returns it, in the order Altinn pages them: by identifier. */
+/** Acme's access lists in memory, each as Altinn returns it, in the order Altinn pages them: by identifier. */
 class AccessLists(
     lists: List<JsonObject>,
     val members: AccessListMembers = AccessListMembers.seeded(),

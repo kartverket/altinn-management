@@ -36,12 +36,12 @@ class ResourceWritesTest {
 
     private fun texts(id: String) = buildJsonObject { put("en", "$id en"); put("nb", "$id nb"); put("nn", "$id nn") }
 
-    /** A MaskinportenSchema resource that Altinn accepts from Kartverket. */
+    /** A MaskinportenSchema resource that Altinn accepts from Acme. */
     private fun body(
-        id: String = "kv-test",
-        scope: String = "kartverk:test",
-        organization: String = KARTVERKET,
-        orgcode: String = "kv",
+        id: String = "acme-test",
+        scope: String = "acme:test",
+        organization: String = OWNER,
+        orgcode: String = "acme",
         change: MutableMap<String, JsonElement>.() -> Unit = {},
     ): JsonObject {
         val fields = mutableMapOf<String, JsonElement>(
@@ -90,15 +90,15 @@ class ResourceWritesTest {
         val response = create(body())
 
         assertEquals(HttpStatusCode.Created, response.status)
-        assertEquals("$path/kv-test", response.headers[HttpHeaders.Location])
+        assertEquals("$path/acme-test", response.headers[HttpHeaders.Location])
         assertEquals("", response.bodyAsText())
-        assertEquals("kv-test nb", fetch("kv-test").getValue("title").jsonObject.text("nb"))
+        assertEquals("acme-test nb", fetch("acme-test").getValue("title").jsonObject.text("nb"))
     }
 
     @Test
     fun `Altinn sets the version and timestamps, and the defaults of omitted fields`() = mockApi {
         create(body { put("versionId", JsonPrimitive(1)); put("createdAt", JsonPrimitive("2000-01-01T00:00:00+00:00")) })
-        val stored = fetch("kv-test")
+        val stored = fetch("acme-test")
 
         assertEquals("14524", stored.text("versionId"), "the seed's highest is 14523, and the count is shared by all resources")
         assertEquals(stored.text("createdAt"), stored.text("updatedAt"))
@@ -118,7 +118,7 @@ class ResourceWritesTest {
                 put("homepage", JsonNull)
             },
         )
-        val stored = fetch("kv-test")
+        val stored = fetch("acme-test")
 
         assertEquals("Active", stored.text("status"))
         assertEquals("MaskinportenSchema", stored.text("resourceType"))
@@ -191,10 +191,10 @@ class ResourceWritesTest {
     fun `Altinn's checks of a new resource come in one answer, with Altinn's keys and messages`() = mockApi {
         val response = create(
             buildJsonObject {
-                put("identifier", "KV")
+                put("identifier", "ACME")
                 putJsonObject("title") { put("en", "Title") }
                 put("resourceType", "MaskinportenSchema")
-                putJsonObject("hasCompetentAuthority") { put("organization", KARTVERKET); put("orgcode", "xx") }
+                putJsonObject("hasCompetentAuthority") { put("organization", OWNER); put("orgcode", "xx") }
             },
         )
 
@@ -229,7 +229,7 @@ class ResourceWritesTest {
 
     @Test
     fun `a resource of another organisation is forbidden, but only after Altinn's checks of the resource`() = mockApi {
-        val otherOwner = create(body(organization = "981544315", orgcode = "slf", scope = "kartverk:test"))
+        val otherOwner = create(body(organization = "981544315", orgcode = "slf", scope = "acme:test"))
         val otherOwnerAndInvalid = create(body(organization = "981544315", orgcode = "slf") { remove("title") })
 
         assertEquals(HttpStatusCode.Forbidden, otherOwner.status)
@@ -237,7 +237,7 @@ class ResourceWritesTest {
     }
 
     @Test
-    fun `a scope must start with Kartverket's prefix, unless the token has the admin scope`() = mockApi {
+    fun `a scope must start with Acme's prefix, unless the token has the admin scope`() = mockApi {
         val response = create(body(scope = "ldir:test"))
         val asAdmin = create(body(scope = "ldir:test"), token = altinnToken(scope = "altinn:resourceregistry/resource.admin"))
 
@@ -258,31 +258,31 @@ class ResourceWritesTest {
     @Test
     fun `a PUT adds a new version, keeps createdAt and answers 200 without a body`() = mockApi {
         create(body())
-        val first = fetch("kv-test")
-        val response = update("kv-test", body { put("status", JsonPrimitive("Active")) })
-        val second = fetch("kv-test")
+        val first = fetch("acme-test")
+        val response = update("acme-test", body { put("status", JsonPrimitive("Active")) })
+        val second = fetch("acme-test")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("", response.bodyAsText())
         assertEquals("Active", second.text("status"))
         assertTrue(second.text("versionId").toLong() > first.text("versionId").toLong())
         assertEquals(first.text("createdAt"), second.text("createdAt"))
-        assertEquals(first.text("versionId"), fetch("kv-test?versionId=${first.text("versionId")}").text("versionId"))
+        assertEquals(first.text("versionId"), fetch("acme-test?versionId=${first.text("versionId")}").text("versionId"))
     }
 
     @Test
     fun `a PUT replaces the whole resource, so an omitted field is gone`() = mockApi {
-        create(body { put("homepage", JsonPrimitive("https://kartverket.no")) })
-        update("kv-test", body())
+        create(body { put("homepage", JsonPrimitive("https://example.com")) })
+        update("acme-test", body())
 
-        assertFalse("homepage" in fetch("kv-test"))
+        assertFalse("homepage" in fetch("acme-test"))
     }
 
     @Test
     fun `a PUT of an unknown id is 404, and an id that differs from the body's is refused`() = mockApi {
-        assertEquals(HttpStatusCode.NotFound, update("kv-nothing", body(id = "kv-nothing")).status)
+        assertEquals(HttpStatusCode.NotFound, update("acme-nothing", body(id = "acme-nothing")).status)
 
-        val mismatch = update("nrl-reporting", body(id = "kv-test"))
+        val mismatch = update("nrl-reporting", body(id = "acme-test"))
         assertEquals(HttpStatusCode.BadRequest, mismatch.status)
         assertEquals("\"Id in path does not match ID in resource\"", mismatch.bodyAsText())
     }
@@ -302,12 +302,12 @@ class ResourceWritesTest {
         val response = update("slf-skogtiltakws", body(id = "slf-skogtiltakws"))
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals(KARTVERKET, fetch("slf-skogtiltakws").getValue("hasCompetentAuthority").jsonObject.text("organization"))
+        assertEquals(OWNER, fetch("slf-skogtiltakws").getValue("hasCompetentAuthority").jsonObject.text("organization"))
     }
 
     @Test
     fun `a withdrawn resource is still there, and search still finds it`() = mockApi {
-        val withdraw = body(id = "nrl-reporting", scope = "kartverk:nrl.rapportering") {
+        val withdraw = body(id = "nrl-reporting", scope = "acme:nrl.rapportering") {
             remove("rightDescription")
             put("delegable", JsonPrimitive(false))
             put("visible", JsonPrimitive(false))
@@ -324,11 +324,11 @@ class ResourceWritesTest {
 
     @Test
     fun `after a scope changes, search for the old scope finds the old version`() = mockApi {
-        create(body(scope = "kartverk:old"))
-        update("kv-test", body(scope = "kartverk:new"))
-        val found = client.get("$path/search?reference=kartverk:old").json().jsonArray.single().jsonObject
+        create(body(scope = "acme:old"))
+        update("acme-test", body(scope = "acme:new"))
+        val found = client.get("$path/search?reference=acme:old").json().jsonArray.single().jsonObject
 
-        assertEquals("kartverk:old", found.getValue("resourceReferences").jsonArray.single().jsonObject.text("reference"))
-        assertTrue(found.text("versionId").toLong() < fetch("kv-test").text("versionId").toLong())
+        assertEquals("acme:old", found.getValue("resourceReferences").jsonArray.single().jsonObject.text("reference"))
+        assertTrue(found.text("versionId").toLong() < fetch("acme-test").text("versionId").toLong())
     }
 }

@@ -43,7 +43,7 @@ class ExternalFilteringClientTest {
             json(
                 200,
                 """{"result":{
-                    "scopes":{"exact":["kartverk:dokumentbestilling"],"prefix":["kartverk:tilgangsstyring:"]},
+                    "scopes":{"exact":["acme:dokumentbestilling"],"prefix":["acme:tilgangsstyring:"]},
                     "resources":{"exact":["res-exact"],"prefix":["res-prefix-"]}
                 }}""",
             )
@@ -53,7 +53,7 @@ class ExternalFilteringClientTest {
 
         assertEquals(
             AccessFilter(
-                scopes = Filter(exact = listOf("kartverk:dokumentbestilling"), prefix = listOf("kartverk:tilgangsstyring:")),
+                scopes = Filter(exact = listOf("acme:dokumentbestilling"), prefix = listOf("acme:tilgangsstyring:")),
                 resources = Filter(exact = listOf("res-exact"), prefix = listOf("res-prefix-")),
             ),
             filter,

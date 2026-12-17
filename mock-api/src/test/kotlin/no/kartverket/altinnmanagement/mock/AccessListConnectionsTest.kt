@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 
 class AccessListConnectionsTest {
 
-    private val lists = "/resourceregistry/api/v1/access-lists/kv"
+    private val lists = "/resourceregistry/api/v1/access-lists/acme"
 
     private val connections = "$lists/internt/resource-connections"
 
@@ -49,11 +49,11 @@ class AccessListConnectionsTest {
 
     @Test
     fun `connects a list to a resource for the actions sent, and lists the connection`() = mockApi {
-        val response = connect("kv-geonorge", """{"actionFilters":["read","write"]}""")
+        val response = connect("acme-geonorge", """{"actionFilters":["read","write"]}""")
 
         assertEquals(HttpStatusCode.OK, response.status)
         val connection = response.json().jsonObject
-        assertEquals("kv-geonorge", connection.text("resourceIdentifier"))
+        assertEquals("acme-geonorge", connection.text("resourceIdentifier"))
         assertEquals(listOf("read", "write"), connection.actions())
         assertTrue(Regex("""\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00""").matches(connection.text("createdAt")))
         assertEquals(listOf(connection), read().json().jsonObject.data())
@@ -61,8 +61,8 @@ class AccessListConnectionsTest {
 
     @Test
     fun `replaces the actions of a connection that is there, keeping when it was made`() = mockApi {
-        val first = connect("kv-geonorge", """{"actionFilters":["read"]}""").json().jsonObject
-        val second = connect("kv-geonorge", """{"actionFilters":["write"]}""").json().jsonObject
+        val first = connect("acme-geonorge", """{"actionFilters":["read"]}""").json().jsonObject
+        val second = connect("acme-geonorge", """{"actionFilters":["write"]}""").json().jsonObject
 
         assertEquals(listOf("write"), second.actions())
         assertEquals(first.text("createdAt"), second.text("createdAt"))
@@ -72,13 +72,13 @@ class AccessListConnectionsTest {
     @Test
     fun `leaves out the actions of a connection for every action`() = mockApi {
         for (body in listOf("{}", """{"actionFilters":null}""", """{"actionFilters":[]}""")) {
-            assertNull(connect("kv-geonorge", body).json().jsonObject.actions(), body)
+            assertNull(connect("acme-geonorge", body).json().jsonObject.actions(), body)
         }
     }
 
     @Test
     fun `refuses a resource Altinn does not have, one another organisation owns, and a list that does not exist`() = mockApi {
-        val missing = connect("kv-finnes-ikke", "{}")
+        val missing = connect("acme-finnes-ikke", "{}")
         assertEquals(HttpStatusCode.BadRequest, missing.status)
         assertEquals("RR-00002", missing.json().jsonObject.text("code"))
 
@@ -86,7 +86,7 @@ class AccessListConnectionsTest {
         assertEquals(HttpStatusCode.Forbidden, others.status)
         assertEquals("RR-00004", others.json().jsonObject.text("code"))
 
-        assertEquals(HttpStatusCode.NotFound, connect("kv-geonorge", "{}", url = "$lists/finnes-ikke/resource-connections").status)
+        assertEquals(HttpStatusCode.NotFound, connect("acme-geonorge", "{}", url = "$lists/finnes-ikke/resource-connections").status)
     }
 
     @Test
@@ -97,39 +97,39 @@ class AccessListConnectionsTest {
     @Test
     fun `refuses a body that is not an object with a list of actions`() = mockApi {
         for (body in listOf("", "[]", """{"actionFilters":"read"}""", """{"actionFilters":[1]}""")) {
-            assertEquals(HttpStatusCode.BadRequest, connect("kv-geonorge", body).status, body)
+            assertEquals(HttpStatusCode.BadRequest, connect("acme-geonorge", body).status, body)
         }
     }
 
     @Test
     fun `needs a token that may write lists to connect or disconnect`() = mockApi {
-        assertEquals(HttpStatusCode.Forbidden, connect("kv-geonorge", "{}", scope = "altinn:resourceregistry/accesslist.read").status)
-        val noToken = client.delete("$connections/kv-geonorge")
+        assertEquals(HttpStatusCode.Forbidden, connect("acme-geonorge", "{}", scope = "altinn:resourceregistry/accesslist.read").status)
+        val noToken = client.delete("$connections/acme-geonorge")
         assertEquals(HttpStatusCode.Unauthorized, noToken.status)
     }
 
     @Test
     fun `disconnects a list and gives the connection as it was, and answers 204 when there is none`() = mockApi {
-        val connection = connect("kv-geonorge", """{"actionFilters":["read"]}""").json().jsonObject
+        val connection = connect("acme-geonorge", """{"actionFilters":["read"]}""").json().jsonObject
 
-        val response = disconnect("kv-geonorge")
+        val response = disconnect("acme-geonorge")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(connection, response.json().jsonObject)
         assertEquals(emptyList(), read().json().jsonObject.data())
-        assertEquals(HttpStatusCode.NoContent, disconnect("kv-geonorge").status)
+        assertEquals(HttpStatusCode.NoContent, disconnect("acme-geonorge").status)
     }
 
     @Test
     fun `gives 404 for the connections of a list that does not exist`() = mockApi {
         assertEquals(HttpStatusCode.NotFound, read("$lists/finnes-ikke/resource-connections").status)
-        assertEquals(HttpStatusCode.NotFound, disconnect("kv-geonorge", url = "$lists/finnes-ikke/resource-connections").status)
+        assertEquals(HttpStatusCode.NotFound, disconnect("acme-geonorge", url = "$lists/finnes-ikke/resource-connections").status)
     }
 
     @Test
     fun `gives the connections 100 at a time, by resource, with an absolute link to the next page`() =
-        mockApi(registry = ResourceRegistry((1..101).map { resource("kv-ressurs-%03d".format(it), 1) })) {
-            for (i in (1..101).shuffled()) connect("kv-ressurs-%03d".format(i), "{}")
+        mockApi(registry = ResourceRegistry((1..101).map { resource("acme-ressurs-%03d".format(it), 1) })) {
+            for (i in (1..101).shuffled()) connect("acme-ressurs-%03d".format(i), "{}")
 
             val first = read().json().jsonObject
             val next = first.getValue("links").jsonObject.getValue("next").jsonPrimitive.content
@@ -137,21 +137,21 @@ class AccessListConnectionsTest {
             val second = read(URI(next).run { "$rawPath?$rawQuery" }).json().jsonObject
 
             val resources = (first.data() + second.data()).map { it.text("resourceIdentifier") }
-            assertEquals((1..101).map { "kv-ressurs-%03d".format(it) }, resources)
+            assertEquals((1..101).map { "acme-ressurs-%03d".format(it) }, resources)
             assertNull(second.getValue("links").jsonObject["next"])
         }
 
     @Test
     fun `includes each list's connection to the resource asked for, with its actions only for resource-actions`() = mockApi {
-        connect("kv-geonorge", """{"actionFilters":["read"]}""")
+        connect("acme-geonorge", """{"actionFilters":["read"]}""")
 
-        val found = read("$lists?include=resources&resource=kv-geonorge").json().jsonObject.data()
+        val found = read("$lists?include=resources&resource=acme-geonorge").json().jsonObject.data()
         val internt = found.single { it.text("identifier") == "internt" }.getValue("resourceConnections").jsonArray.single().jsonObject
-        assertEquals("kv-geonorge", internt.text("resourceIdentifier"))
+        assertEquals("acme-geonorge", internt.text("resourceIdentifier"))
         assertNull(internt.actions())
         assertTrue(found.filter { it.text("identifier") != "internt" }.all { it.getValue("resourceConnections").jsonArray.isEmpty() })
 
-        val withActions = read("$lists?include=resource-actions&resource=kv-geonorge").json().jsonObject.data()
+        val withActions = read("$lists?include=resource-actions&resource=acme-geonorge").json().jsonObject.data()
             .single { it.text("identifier") == "internt" }.getValue("resourceConnections").jsonArray.single().jsonObject
         assertEquals(listOf("read"), withActions.actions())
     }

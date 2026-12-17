@@ -23,7 +23,7 @@ data class MaskinportenSchemaRequest(
     @JsonSchema.MinItems(1)
     @JsonSchema.Description(
         "Required. The Maskinporten scopes the resource is for, at least one. A scope must not be blank or contain " +
-            "whitespace. Altinn only accepts Kartverket's scopes.",
+            "whitespace. Altinn only accepts scopes with one of the owner's prefixes in Maskinporten.",
     )
     val scopes: List<String>? = null,
 

@@ -35,21 +35,21 @@ import no.kartverket.altinnmanagement.restserver.validationError
 import no.kartverket.altinnmanagement.restserver.withRequiredNotNull
 
 private val exampleGenericAccessResource = GenericAccessResource(
-    resourceId = "kv-grunnbok-innsyn",
-    title = MultilingualText(en = "Land Register lookup", nb = "Innsyn i grunnboka", nn = "Innsyn i grunnboka"),
+    resourceId = "acme-records-lookup",
+    title = MultilingualText(en = "Records lookup", nb = "Oppslag i registeret", nn = "Oppslag i registeret"),
     description = MultilingualText(
-        en = "Access to look up registered rights in the Land Register.",
-        nb = "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-        nn = "Tilgang til å slå opp tinglyste rettar i grunnboka.",
+        en = "Access to look up entries in the register.",
+        nb = "Tilgang til å slå opp oppføringer i registeret.",
+        nn = "Tilgang til å slå opp oppføringar i registeret.",
     ),
     delegationDescription = MultilingualText(
-        en = "Allows a system provider to look up the Land Register on behalf of your organisation.",
-        nb = "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-        nn = "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di.",
+        en = "Allows a system provider to look up the register on behalf of your organisation.",
+        nb = "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+        nn = "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di.",
     ),
-    homepage = "https://www.kartverket.no",
-    contactPoints = listOf(ContactPoint(category = "Kartverket Kundesenter", email = "kundesenter@kartverket.no")),
-    keywords = listOf(Keyword(word = "grunnbok", language = "nb"), Keyword(word = "land register", language = "en")),
+    homepage = "https://example.com",
+    contactPoints = listOf(ContactPoint(category = "Customer service", email = "support@example.com")),
+    keywords = listOf(Keyword(word = "register", language = "nb"), Keyword(word = "register", language = "en")),
     status = "Completed",
     delegable = true,
     visible = true,
@@ -70,7 +70,7 @@ private val exampleNewGenericAccessResource = NewGenericAccessResource(
 
 internal val genericAccessResourceCreateOperation: Operation.Builder.() -> Unit = {
     summary = "Create a GenericAccessResource"
-    description = "Creates a resource of type `GenericAccessResource` in Altinn, owned by Kartverket, with access " +
+    description = "Creates a resource of type `GenericAccessResource` in Altinn, in the owner's name, with access " +
         "lists off. This API checks the fields first, and Altinn checks them again, so a resource that passes here " +
         "can still be rejected. The resource has no policy yet, so no one gets access to it, and it cannot be " +
         "delegated, until it gets one."
@@ -130,11 +130,11 @@ internal val genericAccessResourceCreateOperation: Operation.Builder.() -> Unit 
 
 internal val genericAccessResourceGetOperation: Operation.Builder.() -> Unit = {
     summary = "Get a GenericAccessResource"
-    description = "Gets the resource with this id from Altinn. Only Kartverket's resources of type " +
+    description = "Gets the resource with this id from Altinn. Only the owner's resources of type " +
         "`GenericAccessResource` are found: any other resource gives `404`, as if it did not exist."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -151,7 +151,7 @@ internal val genericAccessResourceGetOperation: Operation.Builder.() -> Unit = {
         badRequest("The id is not valid.", invalidIdExample)
 
         notFound(
-            "Kartverket has no GenericAccessResource with this id in Altinn.",
+            "The owner has no GenericAccessResource with this id in Altinn.",
             "There is no GenericAccessResource with this id",
         )
 
@@ -173,7 +173,7 @@ private val exampleGenericAccessResourcePolicy = GenericAccessResourcePolicy(
             description = "Explicitly granted users may download the datasets.",
             subjects = listOf(listOf("urn:altinn:accesspackage:eksplisitt")),
             actions = listOf("download"),
-            subResources = listOf(mapOf("urn:kv:geonorge" to "dataset")),
+            subResources = listOf(mapOf("urn:acme:dataset" to "forecasts")),
         ),
     ),
 )
@@ -184,10 +184,10 @@ internal val genericAccessResourcePolicyPutOperation: Operation.Builder.() -> Un
         "and changes a policy. To change one, get it with `GET /api/genericaccessresources/{id}/policy`, change it and " +
         "put all of it back, since rules left out are removed. A resource " +
         "cannot be delegated or used until it has a policy, so call this after `POST /api/genericaccessresources`. " +
-        "It only works on Kartverket's GenericAccessResources."
+        "It only works on the owner's GenericAccessResources."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -224,7 +224,7 @@ internal val genericAccessResourcePolicyPutOperation: Operation.Builder.() -> Un
         )
 
         notFound(
-            "Altinn has no GenericAccessResource of Kartverket's with this id.",
+            "Altinn has no GenericAccessResource of the owner's with this id.",
             "There is no GenericAccessResource with this id",
         )
 
@@ -240,10 +240,10 @@ internal val genericAccessResourcePolicyPutOperation: Operation.Builder.() -> Un
 internal val genericAccessResourcePolicyGetOperation: Operation.Builder.() -> Unit = {
     summary = "Get the policy of a GenericAccessResource"
     description = "Gets the resource's policy from Altinn, in the same form as `PUT /api/genericaccessresources/{id}/policy` " +
-        "takes it. It only works on Kartverket's GenericAccessResources."
+        "takes it. It only works on the owner's GenericAccessResources."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -260,7 +260,7 @@ internal val genericAccessResourcePolicyGetOperation: Operation.Builder.() -> Un
         badRequest("The id is not valid.", invalidIdExample)
 
         notFound(
-            "Altinn has no GenericAccessResource of Kartverket's with this id, or the resource has no " +
+            "Altinn has no GenericAccessResource of the owner's with this id, or the resource has no " +
                 "policy yet. A new resource has none until it is given one.",
             "There is no GenericAccessResource with this id, or it has no policy yet",
         )
@@ -288,11 +288,11 @@ internal val genericAccessResourcePutOperation: Operation.Builder.() -> Unit = {
     summary = "Change a GenericAccessResource"
     description = "Replaces the GenericAccessResource with this id in Altinn with the one in the body. Send it whole: " +
         "a field that is left out is removed. What Altinn has that this API does not show, such as the owner and the " +
-        "access lists, is kept as it is, and so are `status`, `delegable` and `visible`. Only Kartverket's resources of " +
+        "access lists, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of " +
         "type `GenericAccessResource` can be changed: any other resource gives `404`, as if it did not exist."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -332,7 +332,7 @@ internal val genericAccessResourcePutOperation: Operation.Builder.() -> Unit = {
         )
 
         notFound(
-            "Kartverket has no GenericAccessResource with this id in Altinn.",
+            "The owner has no GenericAccessResource with this id in Altinn.",
             "There is no GenericAccessResource with this id",
         )
 
@@ -347,10 +347,10 @@ internal val genericAccessResourcePutOperation: Operation.Builder.() -> Unit = {
 
 internal val genericAccessResourceAccessListModeOperation: Operation.Builder.() -> Unit = {
     summary = "Turn access lists on or off for a GenericAccessResource"
-    description = ACCESS_LIST_MODE_DESCRIPTION + " It only works on Kartverket's GenericAccessResources."
+    description = ACCESS_LIST_MODE_DESCRIPTION + " It only works on the owner's GenericAccessResources."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -382,7 +382,7 @@ internal val genericAccessResourceAccessListModeOperation: Operation.Builder.() 
         )
 
         notFound(
-            "Kartverket has no GenericAccessResource with this id in Altinn.",
+            "The owner has no GenericAccessResource with this id in Altinn.",
             "There is no GenericAccessResource with this id",
         )
 
@@ -398,11 +398,11 @@ internal val genericAccessResourceAccessListModeOperation: Operation.Builder.() 
 internal val genericAccessResourceWithdrawOperation: Operation.Builder.() -> Unit = {
     summary = "Withdraw a GenericAccessResource"
     description = "Altinn does not let a resource be deleted in production, so this makes it neither `delegable` nor " +
-        "`visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. It only works on Kartverket's " +
+        "`visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. It only works on the owner's " +
         "GenericAccessResources."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -427,7 +427,7 @@ internal val genericAccessResourceWithdrawOperation: Operation.Builder.() -> Uni
         )
 
         notFound(
-            "Kartverket has no GenericAccessResource with this id in Altinn.",
+            "The owner has no GenericAccessResource with this id in Altinn.",
             "There is no GenericAccessResource with this id",
         )
 
@@ -445,10 +445,10 @@ internal val genericAccessResourceRestoreOperation: Operation.Builder.() -> Unit
     description = "Undoes a withdrawal: makes the GenericAccessResource `visible` again, `delegable` as given, and sets " +
         "its `status` to `Completed`, since Altinn keeps no record of the status it had before. The rest is kept as it " +
         "is. A GenericAccessResource that is not withdrawn gives `409`, and is not changed. It only works on " +
-        "Kartverket's GenericAccessResources."
+        "the owner's GenericAccessResources."
 
     parameters {
-        idPath("kv-grunnbok-innsyn")
+        idPath("acme-records-lookup")
         requestId()
     }
 
@@ -482,7 +482,7 @@ internal val genericAccessResourceRestoreOperation: Operation.Builder.() -> Unit
         )
 
         notFound(
-            "Kartverket has no GenericAccessResource with this id in Altinn.",
+            "The owner has no GenericAccessResource with this id in Altinn.",
             "There is no GenericAccessResource with this id",
         )
 
@@ -501,8 +501,8 @@ internal val genericAccessResourceRestoreOperation: Operation.Builder.() -> Unit
 }
 
 internal val genericAccessResourcesListOperation: Operation.Builder.() -> Unit = {
-    summary = "List Kartverket's GenericAccessResources"
-    description = "Gets Kartverket's resources of type `GenericAccessResource` from Altinn. They have no Maskinporten " +
+    summary = "List the owner's GenericAccessResources"
+    description = "Gets the owner's resources of type `GenericAccessResource` from Altinn. They have no Maskinporten " +
         "scopes, so this API never filters them by scope. When filtering is on, this API only returns the ones the " +
         "calling app has access to: the resource must be in the app's `exact` list or start with one of its " +
         "prefixes. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio " +
@@ -516,7 +516,7 @@ internal val genericAccessResourcesListOperation: Operation.Builder.() -> Unit =
 
     responses {
         HttpStatusCode.OK {
-            description = "Kartverket's GenericAccessResources, and when filtering is on, only those the calling app " +
+            description = "The owner's GenericAccessResources, and when filtering is on, only those the calling app " +
                 "has access to. The list is empty if there are none."
             headers { requestId() }
             ContentType.Application.Json {

@@ -39,10 +39,10 @@ class LoggingOutgoingHttpClientTest {
     }
 
     private fun getThrough(altinn: OutgoingHttpClient) = runBlocking {
-        testResourceRegistryClient(LoggingOutgoingHttpClient(altinn)).getMaskinportenSchema(ResourceId.of("kv-matrikkel-brukernavn"))
+        testResourceRegistryClient(LoggingOutgoingHttpClient(altinn)).getMaskinportenSchema(ResourceId.of("acme-matrikkel-brukernavn"))
     }
 
-    private val url = "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn"
+    private val url = "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn"
 
     @Test
     fun `logs each call before it is sent and its status after, but not its headers or body`() {

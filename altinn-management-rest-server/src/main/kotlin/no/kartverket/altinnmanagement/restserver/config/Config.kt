@@ -2,6 +2,7 @@ package no.kartverket.altinnmanagement.restserver.config
 
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.server.config.yaml.YamlConfig
+import no.kartverket.altinnmanagement.client.ResourceOwner
 import no.kartverket.altinnmanagement.client.auth.MaskinportenKey
 import no.kartverket.altinnmanagement.client.exception.MaskinportenException
 import java.io.File
@@ -13,6 +14,7 @@ internal class AppConfig(
     val accessLog: Boolean,
     val accessLogHealth: Boolean,
     val altinnEnvironment: AltinnEnvironmentSetting,
+    val owner: ResourceOwner,
     val maskinportenClientId: String,
     val maskinportenKey: MaskinportenKey,
     val externalFilteringUrl: URI?,
@@ -26,6 +28,7 @@ internal class AppConfig(
                 accessLog = config.boolean("accessLog.enabled", default = true),
                 accessLogHealth = config.boolean("accessLog.healthEnabled", default = false),
                 altinnEnvironment = config.enum("altinn.environment"),
+                owner = config.owner("altinn.organisationNumber", "altinn.orgCode"),
                 maskinportenClientId = config.required("maskinporten.clientId"),
                 maskinportenKey = config.maskinportenKey("maskinporten.clientJwk"),
                 externalFilteringUrl = if (externalFiltering) config.url("externalFiltering.url") else null,
@@ -64,6 +67,18 @@ internal inline fun <reified T : Enum<T>> ApplicationConfig.enum(path: String): 
     val raw = required(path)
     return enumValues<T>().find { it.name == raw }
         ?: error("$path must be one of ${enumValues<T>().joinToString()}, but was \"$raw\" (see .env.example)")
+}
+
+internal fun ApplicationConfig.owner(organisationNumberPath: String, orgCodePath: String): ResourceOwner {
+    val organisationNumber = required(organisationNumberPath)
+    check(organisationNumber.matches(Regex("[0-9]{9}"))) {
+        "$organisationNumberPath must be an organisation number of 9 digits, but was \"$organisationNumber\" (see .env.example)"
+    }
+    val orgCode = required(orgCodePath)
+    check(orgCode.matches(Regex("[a-z0-9]+"))) {
+        "$orgCodePath must be an org code in Altinn of a-z and 0-9, like digdir, but was \"$orgCode\" (see .env.example)"
+    }
+    return ResourceOwner(organisationNumber, orgCode)
 }
 
 internal fun ApplicationConfig.port(path: String): Int {

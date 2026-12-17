@@ -23,10 +23,10 @@ class ResourceRegistryTest {
         body.jsonArray.map { it.jsonObject.getValue("identifier").jsonPrimitive.content }
 
     @Test
-    fun `the seed holds Kartverket's four resources and one of another organisation`() = mockApi {
+    fun `the seed holds Acme's four resources and one of another organisation`() = mockApi {
         val all = client.get("$path/search").json()
 
-        assertEquals(listOf("kv-geonorge", "kv-matrikkel-brukernavn", "nrl-reporting", "nrl-retrieval", "slf-skogtiltakws"), ids(all))
+        assertEquals(listOf("acme-geonorge", "acme-matrikkel-brukernavn", "nrl-reporting", "nrl-retrieval", "slf-skogtiltakws"), ids(all))
     }
 
     @Test
@@ -59,19 +59,19 @@ class ResourceRegistryTest {
 
     @Test
     fun `the newest version is returned, and versionId picks an older one of the same resource`() {
-        val registry = ResourceRegistry(listOf(resource("kv-a", 1), resource("kv-a", 7), resource("kv-b", 4)))
+        val registry = ResourceRegistry(listOf(resource("acme-a", 1), resource("acme-a", 7), resource("acme-b", 4)))
         mockApi(registry) {
-            assertEquals(7, client.get("$path/kv-a").json().jsonObject.getValue("versionId").jsonPrimitive.content.toInt())
-            assertEquals(1, client.get("$path/kv-a?versionId=1").json().jsonObject.getValue("versionId").jsonPrimitive.content.toInt())
-            assertEquals(HttpStatusCode.NotFound, client.get("$path/kv-a?versionId=4").status)
+            assertEquals(7, client.get("$path/acme-a").json().jsonObject.getValue("versionId").jsonPrimitive.content.toInt())
+            assertEquals(1, client.get("$path/acme-a?versionId=1").json().jsonObject.getValue("versionId").jsonPrimitive.content.toInt())
+            assertEquals(HttpStatusCode.NotFound, client.get("$path/acme-a?versionId=4").status)
         }
     }
 
     @Test
     fun `createdAt is when the first version was made, updatedAt when this one was`() {
-        val registry = ResourceRegistry(listOf(resource("kv-a", 1), resource("kv-a", 7)))
+        val registry = ResourceRegistry(listOf(resource("acme-a", 1), resource("acme-a", 7)))
         mockApi(registry) {
-            val body = client.get("$path/kv-a").json().jsonObject
+            val body = client.get("$path/acme-a").json().jsonObject
 
             assertEquals("2026-01-02T00:00:00+00:00", body.getValue("createdAt").jsonPrimitive.content)
             assertEquals("2026-02-08T00:00:00+00:00", body.getValue("updatedAt").jsonPrimitive.content)
@@ -88,15 +88,15 @@ class ResourceRegistryTest {
     }
 
     @Test
-    fun `search by resource type and organisation finds Kartverket's resources, ordered by id`() = mockApi {
-        val body = client.get("$path/search?ResourceType=MaskinportenSchema&OrganizationId=971040238").json()
+    fun `search by resource type and organisation finds Acme's resources, ordered by id`() = mockApi {
+        val body = client.get("$path/search?ResourceType=MaskinportenSchema&OrganizationId=999999999").json()
 
-        assertEquals(listOf("kv-matrikkel-brukernavn", "nrl-reporting", "nrl-retrieval"), ids(body))
+        assertEquals(listOf("acme-matrikkel-brukernavn", "nrl-reporting", "nrl-retrieval"), ids(body))
     }
 
     @Test
     fun `the search path and the parameter names ignore case`() = mockApi {
-        val body = client.get("$path/Search?organizationid=971040238&RESOURCETYPE=maskinportenschema").json()
+        val body = client.get("$path/Search?organizationid=999999999&RESOURCETYPE=maskinportenschema").json()
 
         assertEquals(3, body.jsonArray.size)
     }
@@ -132,19 +132,19 @@ class ResourceRegistryTest {
     @Test
     fun `reference matches references of every type, not only Maskinporten scopes`() {
         val other = buildJsonArray {
-            add(buildJsonObject { put("referenceSource", "Altinn2"); put("reference", "kartverk:x"); put("referenceType", "ServiceCode") })
+            add(buildJsonObject { put("referenceSource", "Altinn2"); put("reference", "acme:x"); put("referenceType", "ServiceCode") })
         }
-        val registry = ResourceRegistry(listOf(resource("kv-a", 1, scope = "kartverk:a", extra = mapOf("resourceReferences" to other))))
+        val registry = ResourceRegistry(listOf(resource("acme-a", 1, scope = "acme:a", extra = mapOf("resourceReferences" to other))))
         mockApi(registry) {
-            assertEquals(listOf("kv-a"), ids(client.get("$path/search?reference=kartverk:x").json()))
+            assertEquals(listOf("acme-a"), ids(client.get("$path/search?reference=acme:x").json()))
         }
     }
 
     @Test
     fun `search returns the newest version that matches, even when a newer version does not`() {
-        val registry = ResourceRegistry(listOf(resource("kv-a", 1, scope = "kartverk:old"), resource("kv-a", 2, scope = "kartverk:new")))
+        val registry = ResourceRegistry(listOf(resource("acme-a", 1, scope = "acme:old"), resource("acme-a", 2, scope = "acme:new")))
         mockApi(registry) {
-            val body = client.get("$path/search?reference=kartverk:old").json()
+            val body = client.get("$path/search?reference=acme:old").json()
 
             assertEquals(1, body.jsonArray.single().jsonObject.getValue("versionId").jsonPrimitive.content.toInt())
         }
@@ -159,19 +159,19 @@ class ResourceRegistryTest {
     fun `search filters on id, org code, description and keyword too`() = mockApi {
         assertEquals(listOf("nrl-reporting", "nrl-retrieval"), ids(client.get("$path/search?id=NRL").json()))
         assertEquals(listOf("slf-skogtiltakws"), ids(client.get("$path/search?orgCode=SLF").json()))
-        assertEquals(listOf("kv-matrikkel-brukernavn"), ids(client.get("$path/search?description=soap-basert").json()))
-        assertEquals(listOf("kv-matrikkel-brukernavn"), ids(client.get("$path/search?keyword=matrikkel").json()))
+        assertEquals(listOf("acme-matrikkel-brukernavn"), ids(client.get("$path/search?description=soap-basert").json()))
+        assertEquals(listOf("acme-matrikkel-brukernavn"), ids(client.get("$path/search?keyword=matrikkel").json()))
     }
 
     @Test
     fun `search sets authorizationReference to the resource itself`() {
         val stored = buildJsonArray { add(buildJsonObject { put("id", "something"); put("value", "else") }) }
-        val registry = ResourceRegistry(listOf(resource("kv-a", 1, extra = mapOf("authorizationReference" to stored))))
+        val registry = ResourceRegistry(listOf(resource("acme-a", 1, extra = mapOf("authorizationReference" to stored))))
         mockApi(registry) {
             val found = client.get("$path/search").json().jsonArray.single().jsonObject
-            val fetched = client.get("$path/kv-a").json().jsonObject
+            val fetched = client.get("$path/acme-a").json().jsonObject
 
-            assertEquals(JsonArray(listOf(buildJsonObject { put("id", "urn:altinn:resource"); put("value", "kv-a") })), found.getValue("authorizationReference"))
+            assertEquals(JsonArray(listOf(buildJsonObject { put("id", "urn:altinn:resource"); put("value", "acme-a") })), found.getValue("authorizationReference"))
             assertEquals(stored, fetched.getValue("authorizationReference"))
         }
     }

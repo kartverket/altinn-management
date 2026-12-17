@@ -22,7 +22,7 @@ class PutAccessListTest {
 
     private val sent = mutableListOf<OutgoingRequest>()
 
-    private fun altinn(status: Int = 200) = altinnAnswering(sent, status, if (status == 200) altinnList("kv-liste", "Ny") else "")
+    private fun altinn(status: Int = 200) = altinnAnswering(sent, status, if (status == 200) altinnList("acme-liste", "Ny") else "")
 
     private suspend fun ApplicationTestBuilder.put(id: String, body: String) = client.put("/api/accesslists/$id") {
         contentType(ContentType.Application.Json)
@@ -30,35 +30,35 @@ class PutAccessListTest {
     }
 
     @Test
-    fun `changes the list in Altinn, only if Kartverket has it, and answers with it`() = testServer(altinn()) {
-        val response = put("kv-liste", """{"accessListId":"kv-liste","name":"Ny"}""")
+    fun `changes the list in Altinn, only if Acme has it, and answers with it`() = testServer(altinn()) {
+        val response = put("acme-liste", """{"accessListId":"acme-liste","name":"Ny"}""")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals(accessList("kv-liste", "Ny"), response.accessList())
+        assertEquals(accessList("acme-liste", "Ny"), response.accessList())
         val request = sent.single()
         assertEquals(HttpMethod.PUT, request.method)
-        assertEquals("$ALTINN_LISTS/kv-liste", request.url.toString())
+        assertEquals("$ALTINN_LISTS/acme-liste", request.url.toString())
         assertEquals("*", request.headers["If-Match"])
         assertEquals("""{"name":"Ny","description":""}""", request.body!!.decodeToString())
     }
 
     @Test
-    fun `gives 404 when Kartverket has no list with the id, which Altinn does not create`() = testServer(altinn(status = 412)) {
-        put("kv-finnes-ikke", """{"name":"Ny"}""").assertProblem(accessListNotFound)
+    fun `gives 404 when Acme has no list with the id, which Altinn does not create`() = testServer(altinn(status = 412)) {
+        put("acme-finnes-ikke", """{"name":"Ny"}""").assertProblem(accessListNotFound)
 
         assertEquals("*", sent.single().headers["If-Match"])
     }
 
     @Test
     fun `gives 400 for an id with a colon or capital letters, without asking Altinn`() = testServer(altinn()) {
-        for (id in listOf("kv:liste", "KV-LISTE")) put(id, """{"name":"Ny"}""").assertProblem(invalidId("id"))
+        for (id in listOf("acme:liste", "ACME-LISTE")) put(id, """{"name":"Ny"}""").assertProblem(invalidId("id"))
 
         assertTrue(sent.isEmpty(), "Altinn was called: $sent")
     }
 
     @Test
     fun `gives 400 when the name is missing or the body has another id, without asking Altinn`() = testServer(altinn()) {
-        put("kv-liste", """{"accessListId":"kv-annen"}""").assertProblem(
+        put("acme-liste", """{"accessListId":"acme-annen"}""").assertProblem(
             ErrorResponse.of(
                 ProblemType.VALIDATION_ERROR,
                 HttpStatusCode.BadRequest,

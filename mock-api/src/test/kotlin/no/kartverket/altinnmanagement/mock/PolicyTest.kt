@@ -129,7 +129,7 @@ class PolicyTest {
     @Test
     fun `without a file, or for an unknown resource, the policy is refused`() = mockApi {
         val noFile = upload("nrl-reporting", null)
-        val unknown = upload("kv-nothing", policy(rule("kv-nothing")))
+        val unknown = upload("acme-nothing", policy(rule("acme-nothing")))
 
         assertEquals("\"The policy file can not be null\"", noFile.bodyAsText())
         assertEquals(HttpStatusCode.BadRequest, unknown.status)
@@ -165,15 +165,15 @@ class PolicyTest {
     }
 
     @Test
-    fun `the seed has kv-geonorge's policy from TT02`() = mockApi {
-        val seeded = PolicyTest::class.java.getResource("/policies/kv-geonorge.xml")!!.readBytes()
+    fun `the seed has acme-geonorge's policy from TT02`() = mockApi {
+        val seeded = PolicyTest::class.java.getResource("/policies/acme-geonorge.xml")!!.readBytes()
 
-        assertContentEquals(seeded, client.get("$path/kv-geonorge/policy").bodyAsBytes())
+        assertContentEquals(seeded, client.get("$path/acme-geonorge/policy").bodyAsBytes())
     }
 
     @Test
     fun `without the resource or its policy, the policy is not found, as plain text`() = mockApi {
-        val noResource = client.get("$path/kv-nothing/policy")
+        val noResource = client.get("$path/acme-nothing/policy")
         val noPolicy = client.get("$path/nrl-reporting/policy")
 
         assertEquals(HttpStatusCode.NotFound, noResource.status)

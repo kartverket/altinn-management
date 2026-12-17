@@ -38,7 +38,8 @@ internal val exampleJson = Json {
 private val apiInfo = OpenApiInfo(
     title = "Altinn Management REST API",
     version = "v0",
-    description = "Manages Kartverket's resources in Altinn's Resource Registry.",
+    description = "Manages the resources and access lists of one organisation, the owner, in Altinn's Resource Registry. " +
+        "The server is set up for its owner with `ALTINN_ORGANISATION_NUMBER` and `ALTINN_ORG_CODE`.",
 )
 
 fun Application.openApiSpec(): String =

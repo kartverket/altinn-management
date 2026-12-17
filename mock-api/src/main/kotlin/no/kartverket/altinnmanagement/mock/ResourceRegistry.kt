@@ -88,8 +88,9 @@ class ResourceRegistry(versions: List<JsonObject>, policies: Map<String, ByteArr
         private val METADATA = setOf("versionId", "createdAt", "updatedAt")
 
         /**
-         * Kartverket's three MaskinportenSchema resources in production, one of another organisation's, and
-         * Kartverket's GenericAccessResource `kv-geonorge` in TT02, with its policy from `policies/kv-geonorge.xml`.
+         * Three MaskinportenSchema resources of Acme, the made-up organisation the mock plays, one of another
+         * organisation's, and Acme's GenericAccessResource `acme-geonorge`, with its policy from
+         * `policies/acme-geonorge.xml`. They are copies of real resources in Altinn, with Acme as their owner.
          */
         fun seeded(): ResourceRegistry {
             val json = ResourceRegistry::class.java.getResource("/resources.json")!!.readText()

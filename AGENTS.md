@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Kotlin library and Ktor REST service that manage Kartverket's resources in Altinn's Resource Registry. See
-[README.md](README.md) for how to run it.
+Kotlin library and Ktor REST service that manage one organisation's resources in Altinn's Resource Registry. The
+organisation, the owner, is set with `ALTINN_ORGANISATION_NUMBER` and `ALTINN_ORG_CODE`, so keep any one organisation
+out of the code. See [README.md](README.md) for how to run it.
 
 ## Modules
 

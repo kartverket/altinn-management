@@ -41,7 +41,7 @@ class CreateGenericAccessResourceTest {
 
     private val minimalBody = """
         {
-          "resourceId": "kv-eksempel",
+          "resourceId": "acme-eksempel",
           "title": $texts,
           "description": $texts,
           "delegable": false
@@ -50,13 +50,13 @@ class CreateGenericAccessResourceTest {
 
     private val fullBody = """
         {
-          "resourceId": "kv-eksempel",
+          "resourceId": "acme-eksempel",
           "title": $texts,
           "description": $texts,
           "delegable": true,
           "delegationDescription": $texts,
-          "homepage": "https://kartverket.no/eksempel",
-          "contactPoints": [{ "category": "Kundesenter", "email": "kundesenter@kartverket.no" }],
+          "homepage": "https://example.com/eksempel",
+          "contactPoints": [{ "category": "Kundesenter", "email": "support@example.com" }],
           "keywords": [{ "word": "eksempel", "language": "nb" }],
           "status": "Completed"
         }
@@ -75,7 +75,7 @@ class CreateGenericAccessResourceTest {
     private fun assertAltinnNotCalled() = assertTrue(sent.isEmpty(), "Altinn was called: $sent")
 
     @Test
-    fun `creates the resource in Altinn as Kartverket's GenericAccessResource, with an Altinn token`() = testServer(altinn()) {
+    fun `creates the resource in Altinn as Acme's GenericAccessResource, with an Altinn token`() = testServer(altinn()) {
         assertEquals(HttpStatusCode.Created, create(minimalBody).status)
 
         val request = sent.single()
@@ -89,7 +89,7 @@ class CreateGenericAccessResourceTest {
             Json.parseToJsonElement(
                 """
                 {
-                  "identifier": "kv-eksempel",
+                  "identifier": "acme-eksempel",
                   "title": $texts,
                   "description": $texts,
                   "contactPoints": [],
@@ -97,7 +97,7 @@ class CreateGenericAccessResourceTest {
                   "delegable": false,
                   "visible": true,
                   "resourceType": "GenericAccessResource",
-                  "hasCompetentAuthority": { "organization": "971040238", "orgcode": "kv" },
+                  "hasCompetentAuthority": { "organization": "999999999", "orgcode": "acme" },
                   "accessListMode": "Disabled"
                 }
                 """,
@@ -120,17 +120,17 @@ class CreateGenericAccessResourceTest {
         val response = create(fullBody)
 
         assertEquals(HttpStatusCode.Created, response.status)
-        assertEquals("/api/genericaccessresources/kv-eksempel", response.headers[HttpHeaders.Location])
+        assertEquals("/api/genericaccessresources/acme-eksempel", response.headers[HttpHeaders.Location])
         assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
         val text = MultilingualText(en = "Example", nb = "Eksempel", nn = "Døme")
         assertEquals(
             GenericAccessResource(
-                resourceId = "kv-eksempel",
+                resourceId = "acme-eksempel",
                 title = text,
                 description = text,
                 delegationDescription = text,
-                homepage = "https://kartverket.no/eksempel",
-                contactPoints = listOf(ContactPoint(category = "Kundesenter", email = "kundesenter@kartverket.no")),
+                homepage = "https://example.com/eksempel",
+                contactPoints = listOf(ContactPoint(category = "Kundesenter", email = "support@example.com")),
                 keywords = listOf(Keyword(word = "eksempel", language = "nb")),
                 status = "Completed",
                 delegable = true,
@@ -170,7 +170,7 @@ class CreateGenericAccessResourceTest {
     fun `gives 400 naming every invalid value and missing language, without asking Altinn`() = testServer(altinn()) {
         val body = """
             {
-              "resourceId": "Kv eksempel",
+              "resourceId": "Acme eksempel",
               "title": {"en":"Example","nb":"Eksempel"},
               "description": $texts,
               "delegable": true,
@@ -197,7 +197,7 @@ class CreateGenericAccessResourceTest {
 
     @Test
     fun `gives 400 malformed-request when the body gives resourceId twice, without asking Altinn`() = testServer(altinn()) {
-        create(minimalBody.replace(""""resourceId": "kv-eksempel",""", """"resourceId": "kv-eksempel", "resourceId": "kv-annet","""))
+        create(minimalBody.replace(""""resourceId": "acme-eksempel",""", """"resourceId": "acme-eksempel", "resourceId": "acme-annet","""))
             .assertProblem(malformed("The body must be one JSON object, with no name given twice"))
 
         assertAltinnNotCalled()
@@ -206,7 +206,7 @@ class CreateGenericAccessResourceTest {
     @Test
     fun `gives 400 malformed-request when the body has a field this API sets, without asking Altinn`() = testServer(altinn()) {
         val fields = listOf(
-            """"scopes": ["kartverk:eksempel.read"]""",
+            """"scopes": ["acme:eksempel.read"]""",
             """"visible": false""",
             """"accessListMode": "Enabled"""",
             """"resourceType": "MaskinportenSchema"""",

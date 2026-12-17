@@ -72,7 +72,7 @@ internal fun Route.genericAccessResources(client: ResourceRegistryClient, extern
 
     put("/api/genericaccessresources/{id}/policy") {
         val id = resourceId("id", call.pathParameters["id"]!!)
-        val policy = genericAccessResourcePolicy(call.genericAccessResourcePolicyRequest())
+        val policy = genericAccessResourcePolicy(call.genericAccessResourcePolicyRequest(), client.owner.orgCode)
         if (!client.setGenericAccessResourcePolicy(id, policy)) throw ResourceNotFoundException("GenericAccessResource")
         call.respond(HttpStatusCode.NoContent)
     }.describe(genericAccessResourcePolicyPutOperation)

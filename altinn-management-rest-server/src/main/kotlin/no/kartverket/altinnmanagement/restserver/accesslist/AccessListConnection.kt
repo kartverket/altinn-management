@@ -6,7 +6,7 @@ import no.kartverket.altinnmanagement.client.AccessListConnection as ClientAcces
 
 @Serializable
 @JsonSchema.Description(
-    "A connection between one of Kartverket's access lists and a resource. When the resource's access list mode is " +
+    "A connection between one of the owner's access lists and a resource. When the resource's access list mode is " +
         "`Enabled`, only the organisations on a connected list get access to it, for the actions given.",
 )
 data class AccessListConnection(

@@ -87,7 +87,7 @@ internal fun newGenericAccessResource(body: NewGenericAccessResource): ClientNew
 }
 
 // A rule without subjects or actions would match everyone and everything, and Altinn cannot list its rules
-internal fun genericAccessResourcePolicy(body: GenericAccessResourcePolicy): ClientGenericAccessResourcePolicy {
+internal fun genericAccessResourcePolicy(body: GenericAccessResourcePolicy, orgCode: String): ClientGenericAccessResourcePolicy {
     val errors = buildList {
         if (body.rules.isNullOrEmpty()) add(missing("rules"))
         body.rules.orEmpty().forEachIndexed { index, rule ->
@@ -97,7 +97,7 @@ internal fun genericAccessResourcePolicy(body: GenericAccessResourcePolicy): Cli
                 if (group.isEmpty()) add(missing("$field.subjects[$g]"))
                 group.forEachIndexed { i, subject ->
                     val subjectField = "$field.subjects[$g][$i]"
-                    subjectError(subject)?.let { add(FieldError(subjectField, ValidationCode.INVALID_FORMAT, "$subjectField $it")) }
+                    subjectError(subject, orgCode)?.let { add(FieldError(subjectField, ValidationCode.INVALID_FORMAT, "$subjectField $it")) }
                 }
             }
             if (rule.actions.isNullOrEmpty()) add(missing("$field.actions"))
@@ -142,14 +142,15 @@ private fun effect(value: String) = PolicyEffect.entries.find { it.value == valu
 
 // Altinn's PDP lets in a member of any list a policy names, whoever owns it, so a list another organisation owns would
 // let that organisation decide who gets access
-private fun subjectError(subject: String): String? = when {
+private fun subjectError(subject: String, orgCode: String): String? = when {
     subject.substringBeforeLast(':', "").isBlank() || subject.substringAfterLast(':', "").isBlank() ->
         "must be a URN, like urn:altinn:accesspackage:eksplisitt"
 
-    subject.startsWith("urn:altinn:access-list", ignoreCase = true) && !KARTVERKETS_ACCESS_LIST.matches(subject) ->
-        "must be one of Kartverket's access lists, as urn:altinn:access-list:kv:{list}, like urn:altinn:access-list:kv:testliste"
+    subject.startsWith("urn:altinn:access-list", ignoreCase = true) && !ownAccessList(orgCode).matches(subject) ->
+        "must be one of the owner's access lists, as urn:altinn:access-list:$orgCode:{list}, like " +
+            "urn:altinn:access-list:$orgCode:testliste"
 
     else -> null
 }
 
-private val KARTVERKETS_ACCESS_LIST = Regex("""urn:altinn:access-list:kv:[^:\s]+""")
+private fun ownAccessList(orgCode: String) = Regex("""urn:altinn:access-list:${Regex.escape(orgCode)}:[^:\s]+""")

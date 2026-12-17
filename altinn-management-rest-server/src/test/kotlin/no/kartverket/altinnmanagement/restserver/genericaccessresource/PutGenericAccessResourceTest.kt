@@ -53,14 +53,14 @@ class PutGenericAccessResourceTest {
         }
     }
 
-    private val path = "/api/genericaccessresources/kv-matrikkel-brukernavn"
+    private val path = "/api/genericaccessresources/acme-matrikkel-brukernavn"
 
     private val body = """
         {
           "title": { "en": "New Cadastre API", "nb": "Ny Matrikkel API", "nn": "Ny Matrikkel API" },
           "description": { "en": "New description.", "nb": "Ny beskrivelse.", "nn": "Ny skildring." },
           "delegationDescription": { "en": "New rights.", "nb": "Nye rettigheter.", "nn": "Nye rettar." },
-          "homepage": "https://kartverket.no/ny",
+          "homepage": "https://example.com/ny",
           "contactPoints": [{ "category": "Kundesenter", "email": "post@kartverket.no" }],
           "keywords": [{ "word": "ny", "language": "nb" }]
         }
@@ -99,11 +99,11 @@ class PutGenericAccessResourceTest {
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(
             GenericAccessResource(
-                resourceId = "kv-matrikkel-brukernavn",
+                resourceId = "acme-matrikkel-brukernavn",
                 title = MultilingualText(en = "New Cadastre API", nb = "Ny Matrikkel API", nn = "Ny Matrikkel API"),
                 description = MultilingualText(en = "New description.", nb = "Ny beskrivelse.", nn = "Ny skildring."),
                 delegationDescription = MultilingualText(en = "New rights.", nb = "Nye rettigheter.", nn = "Nye rettar."),
-                homepage = "https://kartverket.no/ny",
+                homepage = "https://example.com/ny",
                 contactPoints = listOf(ContactPoint(category = "Kundesenter", email = "post@kartverket.no")),
                 keywords = listOf(Keyword(word = "ny", language = "nb")),
                 status = "Completed",
@@ -121,10 +121,10 @@ class PutGenericAccessResourceTest {
 
         val (get, put) = sent
         assertEquals(HttpMethod.GET, get.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn", get.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn", get.url.toString())
         assertNull(get.headers["Authorization"])
         assertEquals(HttpMethod.PUT, put.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn", put.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn", put.url.toString())
         assertEquals("Bearer $TEST_TOKEN", put.headers["Authorization"])
         assertEquals("application/json", put.headers["Content-Type"])
     }
@@ -140,7 +140,7 @@ class PutGenericAccessResourceTest {
                 "title" to """{ "en": "New Cadastre API", "nb": "Ny Matrikkel API", "nn": "Ny Matrikkel API" }""",
                 "description" to """{ "en": "New description.", "nb": "Ny beskrivelse.", "nn": "Ny skildring." }""",
                 "rightDescription" to """{ "en": "New rights.", "nb": "Nye rettigheter.", "nn": "Nye rettar." }""",
-                "homepage" to "\"https://kartverket.no/ny\"",
+                "homepage" to "\"https://example.com/ny\"",
                 "contactPoints" to """[{ "category": "Kundesenter", "email": "post@kartverket.no" }]""",
                 "keywords" to """[{ "word": "ny", "language": "nb" }]""",
             )
@@ -181,14 +181,14 @@ class PutGenericAccessResourceTest {
 
     @Test
     fun `accepts the resourceId in the body when it is the id in the path`() = testServer(altinn()) {
-        val response = put(body.replaceFirst("{", """{ "resourceId": "kv-matrikkel-brukernavn","""))
+        val response = put(body.replaceFirst("{", """{ "resourceId": "acme-matrikkel-brukernavn","""))
 
         assertEquals(HttpStatusCode.OK, response.status)
     }
 
     @Test
     fun `gives 400 when the resourceId in the body is not the id in the path, without asking Altinn`() = testServer(altinn()) {
-        put(body.replaceFirst("{", """{ "resourceId": "kv-annen-ressurs",""")).assertProblem(
+        put(body.replaceFirst("{", """{ "resourceId": "acme-annen-ressurs",""")).assertProblem(
             validationError(FieldError("resourceId", ValidationCode.INVALID_FORMAT, "resourceId must be the id in the path")),
         )
 
@@ -265,7 +265,7 @@ class PutGenericAccessResourceTest {
 
     @Test
     fun `gives 400 for an id Altinn would not accept, without asking Altinn`() = testServer(altinn()) {
-        put(body, path = "/api/genericaccessresources/Kv-matrikkel").assertProblem(
+        put(body, path = "/api/genericaccessresources/Acme-matrikkel").assertProblem(
             validationError(FieldError("id", ValidationCode.INVALID_FORMAT, "id must be 4 or more of a-z, 0-9, _ and -")),
         )
 
@@ -278,8 +278,8 @@ class PutGenericAccessResourceTest {
             "not json",
             "",
             "[]",
-            body.replace("\"https://kartverket.no/ny\"", "42"),
-            body.replaceFirst("{", """{ "scopes": ["kartverk:matrikkel:ny"],"""),
+            body.replace("\"https://example.com/ny\"", "42"),
+            body.replaceFirst("{", """{ "scopes": ["acme:matrikkel:ny"],"""),
             body.replaceFirst("{", """{ "delegable": false,"""),
             body.replaceFirst("{", """{ "status": "Withdrawn","""),
         )

@@ -57,7 +57,7 @@ class RestoreGenericAccessResourceTest {
         }
     }
 
-    private suspend fun ApplicationTestBuilder.restore(body: String, id: String = "kv-matrikkel-brukernavn") =
+    private suspend fun ApplicationTestBuilder.restore(body: String, id: String = "acme-matrikkel-brukernavn") =
         client.put("/api/genericaccessresources/$id/restore") {
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -78,7 +78,7 @@ class RestoreGenericAccessResourceTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         val resource = Json.decodeFromString(GenericAccessResource.serializer(), response.bodyAsText())
-        assertEquals("kv-matrikkel-brukernavn", resource.resourceId)
+        assertEquals("acme-matrikkel-brukernavn", resource.resourceId)
         assertEquals("Completed", resource.status)
         assertEquals(true, resource.delegable)
         assertEquals(true, resource.visible)
@@ -132,7 +132,7 @@ class RestoreGenericAccessResourceTest {
 
     @Test
     fun `gives 400 for an id Altinn would not accept, without asking Altinn`() = testServer(altinn()) {
-        restore("""{"delegable":true}""", id = "Kv-matrikkel").assertProblem(
+        restore("""{"delegable":true}""", id = "Acme-matrikkel").assertProblem(
             validationError(FieldError("id", ValidationCode.INVALID_FORMAT, "id must be 4 or more of a-z, 0-9, _ and -")),
         )
 

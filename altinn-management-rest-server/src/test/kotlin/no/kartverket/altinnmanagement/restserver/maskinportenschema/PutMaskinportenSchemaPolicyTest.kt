@@ -27,7 +27,7 @@ class PutMaskinportenSchemaPolicyTest {
 
     private val sent = mutableListOf<OutgoingRequest>()
 
-    private val path = "/api/maskinportenschemas/kv-matrikkel-brukernavn/policy"
+    private val path = "/api/maskinportenschemas/acme-matrikkel-brukernavn/policy"
 
     private fun altinn(resource: String? = resourceJson(), status: Int = 201, body: String = "") = OutgoingHttpClient { request ->
         sent += request
@@ -60,7 +60,7 @@ class PutMaskinportenSchemaPolicyTest {
 
         val request = sent.single { it.method != HttpMethod.GET }
         assertEquals(HttpMethod.PUT, request.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn/policy", request.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn/policy", request.url.toString())
         assertEquals(
             mapOf(
                 "Authorization" to "Bearer $TEST_TOKEN",
@@ -90,7 +90,7 @@ class PutMaskinportenSchemaPolicyTest {
             val policy = sent.single { it.method != HttpMethod.GET }.body!!.decodeToString()
             val value = """<xacml:AttributeValue DataType="http://www.w3.org/2001/XMLSchema#string">"""
             assertTrue("${value}maskinporten-scopes</xacml:AttributeValue>" in policy, policy)
-            assertTrue("${value}kv-matrikkel-brukernavn</xacml:AttributeValue>" in policy, policy)
+            assertTrue("${value}acme-matrikkel-brukernavn</xacml:AttributeValue>" in policy, policy)
             assertTrue("${value}ScopeAccess</xacml:AttributeValue>" in policy, policy)
             assertTrue(
                 """Category="urn:altinn:minimum-authenticationlevel">""" in policy &&
@@ -108,7 +108,7 @@ class PutMaskinportenSchemaPolicyTest {
 
     @Test
     fun `gives 400 when the id is not valid, without asking Altinn`() = testServer(altinn()) {
-        client.put("/api/maskinportenschemas/KV-eksempel/policy").assertProblem(
+        client.put("/api/maskinportenschemas/ACME-eksempel/policy").assertProblem(
             ErrorResponse.of(
                 ProblemType.VALIDATION_ERROR,
                 HttpStatusCode.BadRequest,

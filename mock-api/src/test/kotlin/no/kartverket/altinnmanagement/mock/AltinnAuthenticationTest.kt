@@ -50,7 +50,7 @@ class AltinnAuthenticationTest {
         val altinn = claimsOf(client.get(path) { header(HttpHeaders.Authorization, "Bearer ${maskinportenToken()}") }.bodyAsText())
 
         assertEquals("http://localhost:8090/authentication/api/v1/openid/", altinn.getValue("iss").jsonPrimitive.content)
-        assertEquals(KARTVERKET, altinn.getValue("urn:altinn:orgNumber").jsonPrimitive.content)
+        assertEquals(OWNER, altinn.getValue("urn:altinn:orgNumber").jsonPrimitive.content)
         assertEquals("maskinporten", altinn.getValue("urn:altinn:authenticatemethod").jsonPrimitive.content)
         assertEquals("3", altinn.getValue("urn:altinn:authlevel").jsonPrimitive.content)
         assertFalse("client_amr" in altinn)

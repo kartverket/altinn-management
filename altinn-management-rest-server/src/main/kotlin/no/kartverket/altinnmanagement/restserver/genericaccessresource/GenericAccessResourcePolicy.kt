@@ -62,7 +62,7 @@ data class PolicyRule(
     @JsonSchema.Description(
         "At least one group. Who the rule is for, as groups of URNs: an access package like " +
             "`urn:altinn:accesspackage:eksplisitt`, a role like `urn:altinn:rolecode:dagl`, an access list as " +
-            "`urn:altinn:access-list:{owner}:{list}` (a PUT takes only Kartverket's, `kv`), or any other subject Altinn " +
+            "`urn:altinn:access-list:{owner}:{list}` (a PUT takes only the owner's), or any other subject Altinn " +
             "knows. A user the rule is for has every subject in one of the groups, so `[[\"A\", \"B\"], [\"C\"]]` is for " +
             "users with both A and B, and for users with C.",
     )
@@ -76,7 +76,7 @@ data class PolicyRule(
     @JsonSchema.Type(JsonType.ARRAY)
     @JsonSchema.Description(
         "The parts of the resource the rule covers, each as attribute ids and values, like " +
-            "`{\"urn:kv:geonorge\": \"dataset\"}`, but not `urn:altinn:resource`, which the rule has already. Left out, " +
+            "`{\"urn:acme:dataset\": \"forecasts\"}`, but not `urn:altinn:resource`, which the rule has already. Left out, " +
             "the rule covers the whole resource.",
     )
     val subResources: List<Map<String, String>>? = null,

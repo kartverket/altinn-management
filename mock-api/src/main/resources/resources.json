@@ -1,6 +1,6 @@
 [
   {
-    "identifier": "kv-geonorge",
+    "identifier": "acme-geonorge",
     "version": "0.0.6",
     "createdAt": "2026-10-12T13:26:32.615952+00:00",
     "updatedAt": "2026-11-13T10:37:55.855775+00:00",
@@ -24,7 +24,7 @@
     "contactPoints": [
       {
         "category": "Brukerstøtte",
-        "email": "kundesenter@kartverket.no",
+        "email": "support@example.com",
         "telephone": "",
         "contactPage": ""
       }
@@ -33,12 +33,12 @@
     "visible": true,
     "hasCompetentAuthority": {
       "name": {
-        "en": "Norwegian Mapping Authority",
-        "nb": "Kartverket",
-        "nn": "Kartverket"
+        "en": "Acme",
+        "nb": "Acme",
+        "nn": "Acme"
       },
-      "organization": "971040238",
-      "orgcode": "kv"
+      "organization": "999999999",
+      "orgcode": "acme"
     },
     "keywords": [
       {
@@ -46,7 +46,7 @@
         "language": "nb"
       },
       {
-        "word": "kartverket",
+        "word": "acme",
         "language": "nb"
       }
     ],
@@ -62,7 +62,7 @@
     "versionId": 14523
   },
   {
-    "identifier": "kv-matrikkel-brukernavn",
+    "identifier": "acme-matrikkel-brukernavn",
     "version": "v1.0",
     "createdAt": "2026-10-14T07:26:00.171396+00:00",
     "updatedAt": "2026-10-14T07:26:00.171396+00:00",
@@ -81,12 +81,12 @@
       "nb": "Gir en systemleverandør rett til å autentisere seg mot Matrikkel API på vegne av virksomheten din. Hvilke data og operasjoner systemleverandøren får tilgang til, styres separat av brukeren og rettighetene som er opprettet i Matrikkelen.",
       "nn": "Gir ein systemleverandør rett til å autentisere seg mot Matrikkel API på vegner av verksemda di. Kva data og operasjonar systemleverandøren får tilgang til, blir styrt separat av brukaren og rettane som er oppretta i Matrikkelen."
     },
-    "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+    "homepage": "https://example.com/matrikkel",
     "status": "Completed",
     "contactPoints": [
       {
-        "category": "Kartverket Kundesenter",
-        "email": "kundesenter@kartverket.no",
+        "category": "Customer service",
+        "email": "support@example.com",
         "telephone": "",
         "contactPage": ""
       }
@@ -94,7 +94,7 @@
     "resourceReferences": [
       {
         "referenceSource": "Default",
-        "reference": "kartverk:matrikkel:brukernavn",
+        "reference": "acme:matrikkel:brukernavn",
         "referenceType": "MaskinportenScope"
       }
     ],
@@ -102,12 +102,12 @@
     "visible": true,
     "hasCompetentAuthority": {
       "name": {
-        "en": "Norwegian Mapping Authority",
-        "nb": "Kartverket",
-        "nn": "Kartverket"
+        "en": "Acme",
+        "nb": "Acme",
+        "nn": "Acme"
       },
-      "organization": "971040238",
-      "orgcode": "kv"
+      "organization": "999999999",
+      "orgcode": "acme"
     },
     "keywords": [
       {
@@ -178,7 +178,7 @@
     "authorizationReference": [
       {
         "id": "urn:altinn:resource",
-        "value": "kv-matrikkel-brukernavn"
+        "value": "acme-matrikkel-brukernavn"
       }
     ],
     "isOneTimeConsent": false,
@@ -203,18 +203,18 @@
       "nb": "Uthenting og rapportering av egne luftfartshindre.",
       "nn": "Uthenting og rapportering av eigne luftfartshinder."
     },
-    "homepage": "https://www.kartverket.no/",
+    "homepage": "https://example.com/",
     "status": "Active",
     "contactPoints": [
       {
-        "contactPage": "https://www.kartverket.no/"
+        "contactPage": "https://example.com/"
       }
     ],
     "isPartOf": "",
     "resourceReferences": [
       {
         "referenceSource": "Altinn3",
-        "reference": "kartverk:nrl.rapportering",
+        "reference": "acme:nrl.rapportering",
         "referenceType": "MaskinportenScope"
       }
     ],
@@ -222,12 +222,12 @@
     "visible": true,
     "hasCompetentAuthority": {
       "name": {
-        "en": "The Norwegian Mapping Authority",
-        "nb": "Kartverket",
-        "nn": "Kartverket"
+        "en": "The Acme",
+        "nb": "Acme",
+        "nn": "Acme"
       },
-      "organization": "971040238",
-      "orgcode": "KV"
+      "organization": "999999999",
+      "orgcode": "ACME"
     },
     "keywords": [],
     "accessListMode": "Disabled",
@@ -262,18 +262,18 @@
       "nb": "For å hente ut alle NRL luftfartshindre.",
       "nn": "For å hente ut alle NRL luftfartshindre."
     },
-    "homepage": "https://www.kartverket.no/",
+    "homepage": "https://example.com/",
     "status": "Active",
     "contactPoints": [
       {
-        "contactPage": "https://www.kartverket.no/"
+        "contactPage": "https://example.com/"
       }
     ],
     "isPartOf": "",
     "resourceReferences": [
       {
         "referenceSource": "Altinn3",
-        "reference": "kartverk:nrl.rapportering",
+        "reference": "acme:nrl.rapportering",
         "referenceType": "MaskinportenScope"
       }
     ],
@@ -281,12 +281,12 @@
     "visible": true,
     "hasCompetentAuthority": {
       "name": {
-        "en": "The Norwegian Mapping Authority",
-        "nb": "Kartverket",
-        "nn": "Kartverket"
+        "en": "The Acme",
+        "nb": "Acme",
+        "nn": "Acme"
       },
-      "organization": "971040238",
-      "orgcode": "KV"
+      "organization": "999999999",
+      "orgcode": "ACME"
     },
     "keywords": [],
     "accessListMode": "Disabled",

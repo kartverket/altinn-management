@@ -75,8 +75,8 @@ internal suspend fun HttpResponse.json(): JsonElement = Json.parseToJsonElement(
 internal fun resource(
     id: String,
     versionId: Long,
-    scope: String = "kartverk:$id",
-    organization: String = "971040238",
+    scope: String = "acme:$id",
+    organization: String = "999999999",
     extra: Map<String, JsonElement> = emptyMap(),
 ): JsonObject = buildJsonObject {
     put("identifier", id)
@@ -88,7 +88,7 @@ internal fun resource(
             add(buildJsonObject { put("referenceSource", "Default"); put("reference", scope); put("referenceType", "MaskinportenScope") })
         },
     )
-    putJsonObject("hasCompetentAuthority") { put("organization", organization); put("orgcode", "kv") }
+    putJsonObject("hasCompetentAuthority") { put("organization", organization); put("orgcode", "acme") }
     extra.forEach { (key, value) -> put(key, value) }
     put("versionId", versionId)
     put("createdAt", "2026-01-0${versionId % 9 + 1}T00:00:00+00:00")

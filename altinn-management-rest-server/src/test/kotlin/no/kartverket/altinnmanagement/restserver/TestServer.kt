@@ -14,6 +14,7 @@ import no.kartverket.altinnmanagement.client.ResourceRegistryClient
 import no.kartverket.altinnmanagement.client.auth.AccessToken
 import no.kartverket.altinnmanagement.client.auth.AccessTokenProvider
 import no.kartverket.altinnmanagement.client.http.OutgoingHttpClient
+import no.kartverket.altinnmanagement.client.support.testOwner
 import no.kartverket.altinnmanagement.restserver.filtering.ExternalFiltering
 import no.kartverket.altinnmanagement.restserver.problem.ErrorResponse
 import no.kartverket.altinnmanagement.restserver.problem.ProblemType
@@ -44,7 +45,7 @@ private val testAccessTokenProvider = AccessTokenProvider { AccessToken.of(TEST_
 internal fun testResourceRegistryClient(
     httpClient: OutgoingHttpClient = unexpectedCall,
     accessTokenProvider: AccessTokenProvider = testAccessTokenProvider,
-) = ResourceRegistryClient(AltinnEnvironment.TT02.platformBaseUrl, httpClient, accessTokenProvider)
+) = ResourceRegistryClient(AltinnEnvironment.TT02.platformBaseUrl, httpClient, testOwner, accessTokenProvider)
 
 internal fun testAccessManagementMetadataClient(httpClient: OutgoingHttpClient = unexpectedCall) =
     AccessManagementMetadataClient(AltinnEnvironment.TT02.platformBaseUrl, httpClient)

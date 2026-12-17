@@ -11,7 +11,7 @@ import no.kartverket.altinnmanagement.restserver.MultilingualText
 @Serializable
 @JsonSchema.Required("resourceId", "title", "description", "delegable")
 @JsonSchema.Description(
-    "A new resource of type `GenericAccessResource` for Altinn. This API makes Kartverket its owner, sets `visible` " +
+    "A new resource of type `GenericAccessResource` for Altinn. This API makes the owner its competent authority, sets `visible` " +
         "to `true` and turns access lists off. `title` and `description` must each have `en`, `nb` and `nn`.",
 )
 data class NewGenericAccessResource(

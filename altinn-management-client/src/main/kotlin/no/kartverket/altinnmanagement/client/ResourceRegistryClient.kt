@@ -27,31 +27,35 @@ import java.net.URLEncoder
 import java.util.UUID
 
 /**
- * Reads Altinn's resources without a token, and changes them, and reads and changes Kartverket's access lists, with a
+ * Reads Altinn's resources without a token, and changes them, and reads and changes the access lists of [owner], with a
  * token from [accessTokenProvider], such as a [no.kartverket.altinnmanagement.client.auth.MaskinportenAltinnTokenProvider].
- * A client that only reads resources needs none.
+ * A client that only reads resources needs none. It only acts on resources and access lists that [owner] owns, and
+ * treats any other as missing.
  */
 public class ResourceRegistryClient(
     platformBaseUrl: URI,
     private val httpClient: OutgoingHttpClient,
+    public val owner: ResourceOwner,
     private val accessTokenProvider: AccessTokenProvider? = null,
 ) {
     private val platformBaseUrl = platformBaseUrl.toString()
 
+    private val accessListPath = "/resourceregistry/api/v1/access-lists/${owner.orgCode}"
+
     public suspend fun getMaskinportenSchema(id: ResourceId): MaskinportenSchema? {
         val (_, resource) = getResource(id) ?: return null
-        return if (resource.isMaskinportenSchema && resource.isKartverkets) resource.toMaskinportenSchema(id) else null
+        return if (resource.isMaskinportenSchema && resource.isOwnedBy(owner)) resource.toMaskinportenSchema(id) else null
     }
 
     public suspend fun getGenericAccessResource(id: ResourceId): GenericAccessResource? {
         val (_, resource) = getResource(id) ?: return null
-        return if (resource.isGenericAccessResource && resource.isKartverkets) resource.toGenericAccessResource(id) else null
+        return if (resource.isGenericAccessResource && resource.isOwnedBy(owner)) resource.toGenericAccessResource(id) else null
     }
 
     /**
      * Replaces the content of the MaskinportenSchema with the id [id] by what [content] gives for the MaskinportenSchema
      * as Altinn has it, and keeps the rest of it as it is in Altinn. When [content] throws, nothing is changed. Returns
-     * the MaskinportenSchema as it was sent to Altinn, or null when Kartverket has no MaskinportenSchema with this id.
+     * the MaskinportenSchema as it was sent to Altinn, or null when the owner has no MaskinportenSchema with this id.
      * Throws [AltinnRejectedException] when Altinn would not take the change, and [IllegalStateException] when this
      * client has no [AccessTokenProvider].
      */
@@ -75,7 +79,7 @@ public class ResourceRegistryClient(
             ?.toMaskinportenSchema(id)
 
     /**
-     * Keeps the rest of the resource as it is. Null when Kartverket has no MaskinportenSchema [id]. Throws
+     * Keeps the rest of the resource as it is. Null when the owner has no MaskinportenSchema [id]. Throws
      * [AltinnRejectedException] when Altinn would not take the change, and [IllegalStateException] when this client has
      * no [AccessTokenProvider].
      */
@@ -86,7 +90,7 @@ public class ResourceRegistryClient(
      * Replaces the content of the GenericAccessResource with the id [id] by what [content] gives for the resource as
      * Altinn has it, and keeps the rest of it as it is in Altinn, such as its resource references and access list mode.
      * When [content] throws, nothing is changed. Returns the GenericAccessResource as it was sent to Altinn, or null when
-     * Kartverket has no GenericAccessResource with this id. Throws [AltinnRejectedException] when Altinn would not take
+     * the owner has no GenericAccessResource with this id. Throws [AltinnRejectedException] when Altinn would not take
      * the change, and [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun updateGenericAccessResource(
@@ -116,7 +120,7 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Keeps the rest of the resource as it is. Null when Kartverket has no GenericAccessResource [id]. Throws
+     * Keeps the rest of the resource as it is. Null when the owner has no GenericAccessResource [id]. Throws
      * [AltinnRejectedException] when Altinn would not take the change, and [IllegalStateException] when this client has
      * no [AccessTokenProvider].
      */
@@ -130,7 +134,7 @@ public class ResourceRegistryClient(
     ): AltinnResource? {
         val tokens = tokens()
         val (json, resource) = getResource(id) ?: return null
-        if (!isType(resource) || !resource.isKartverkets) return null
+        if (!isType(resource) || !resource.isOwnedBy(owner)) return null
         val changed = change(json, resource)
         val request = OutgoingRequest(
             method = HttpMethod.PUT,
@@ -153,7 +157,7 @@ public class ResourceRegistryClient(
             method = HttpMethod.GET,
             url = Http.url(
                 platformBaseUrl,
-                "$RESOURCE_PATH/search?organizationId=$KARTVERKET_ORGANIZATION_NUMBER&resourceType=$resourceType",
+                "$RESOURCE_PATH/search?organizationId=${owner.organisationNumber}&resourceType=$resourceType",
             ),
             headers = mapOf("Accept" to "application/json"),
         )
@@ -170,27 +174,27 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Creates the resource in Altinn, owned by Kartverket, and returns it as it was sent. Altinn answers a create
+     * Creates the resource in Altinn, owned by [owner], and returns it as it was sent. Altinn answers a create
      * without the resource, so the result holds the values this client sets, not ones read back from Altinn. Throws
      * [ResourceAlreadyExistsException] when Altinn has a resource with this id, [AltinnRejectedException] when Altinn
      * would not take it, [IllegalArgumentException] when the id is one of Altinn's routes (see
      * [ResourceId.isFixedRoute]), and [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun createMaskinportenSchema(schema: NewMaskinportenSchema): MaskinportenSchema {
-        val resource = newAltinnResource(schema)
+        val resource = newAltinnResource(schema, owner)
         create(resource, schema.resourceId)
         return resource.toMaskinportenSchema(schema.resourceId)
     }
 
     /**
-     * Creates the resource in Altinn, owned by Kartverket, and returns it as it was sent. Altinn answers a create
+     * Creates the resource in Altinn, owned by [owner], and returns it as it was sent. Altinn answers a create
      * without the resource, so the result holds the values this client sets, not ones read back from Altinn. Throws
      * [ResourceAlreadyExistsException] when Altinn has a resource with this id, [AltinnRejectedException] when Altinn
      * would not take it, [IllegalArgumentException] when the id is one of Altinn's routes (see
      * [ResourceId.isFixedRoute]), and [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun createGenericAccessResource(resource: NewGenericAccessResource): GenericAccessResource {
-        val altinnResource = newAltinnResource(resource)
+        val altinnResource = newAltinnResource(resource, owner)
         create(altinnResource, resource.resourceId)
         return altinnResource.toGenericAccessResource(resource.resourceId)
     }
@@ -214,8 +218,8 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Gives Kartverket's MaskinportenSchema [id] the policy every MaskinportenSchema gets, in place of any policy it
-     * has. Returns false, and changes nothing, when Altinn has no MaskinportenSchema of Kartverket's with this id.
+     * Gives the owner's MaskinportenSchema [id] the policy every MaskinportenSchema gets, in place of any policy it
+     * has. Returns false, and changes nothing, when Altinn has no MaskinportenSchema of the owner's with this id.
      * Throws [AltinnRejectedException] when Altinn would not take the policy, and [IllegalStateException] when this
      * client has no [AccessTokenProvider].
      */
@@ -223,8 +227,8 @@ public class ResourceRegistryClient(
         setPolicy(id, MASKINPORTEN_SCHEMA, maskinportenSchemaPolicy(id))
 
     /**
-     * Gives Kartverket's GenericAccessResource [id] the policy [policy], in place of any policy it has. Returns false,
-     * and changes nothing, when Altinn has no GenericAccessResource of Kartverket's with this id. Throws
+     * Gives the owner's GenericAccessResource [id] the policy [policy], in place of any policy it has. Returns false,
+     * and changes nothing, when Altinn has no GenericAccessResource of the owner's with this id. Throws
      * [AltinnRejectedException] when Altinn would not take the policy, and [IllegalStateException] when this client has
      * no [AccessTokenProvider].
      */
@@ -232,13 +236,13 @@ public class ResourceRegistryClient(
         setPolicy(id, GENERIC_ACCESS_RESOURCE, genericAccessResourcePolicy(id, policy))
 
     /**
-     * Returns the policy of Kartverket's GenericAccessResource [id], or null when Altinn has no GenericAccessResource of
-     * Kartverket's with this id, or it has no policy yet. Throws [UnsupportedPolicyException] when the policy has parts
+     * Returns the policy of the owner's GenericAccessResource [id], or null when Altinn has no GenericAccessResource of
+     * the owner's with this id, or it has no policy yet. Throws [UnsupportedPolicyException] when the policy has parts
      * that [GenericAccessResourcePolicy] cannot hold.
      */
     public suspend fun getGenericAccessResourcePolicy(id: ResourceId): GenericAccessResourcePolicy? {
         val (_, resource) = getResource(id) ?: return null
-        if (resource.resourceType != GENERIC_ACCESS_RESOURCE || !resource.isKartverkets) return null
+        if (resource.resourceType != GENERIC_ACCESS_RESOURCE || !resource.isOwnedBy(owner)) return null
         val request = OutgoingRequest(HttpMethod.GET, Http.url(platformBaseUrl, "$RESOURCE_PATH/${id.value}/policy"), mapOf("Accept" to "text/xml"))
         val response = try {
             Http.sendExpectingOk(httpClient, request, TARGET, ::AltinnException)
@@ -252,8 +256,8 @@ public class ResourceRegistryClient(
     private suspend fun setPolicy(id: ResourceId, resourceType: String, policy: String): Boolean {
         val tokens = tokens()
         val (_, resource) = getResource(id) ?: return false
-        // Without this check, the policy could replace the one on another kind of Kartverket resource
-        if (resource.resourceType != resourceType || !resource.isKartverkets) return false
+        // Without this check, the policy could replace the one on another kind of resource of the owner's
+        if (resource.resourceType != resourceType || !resource.isOwnedBy(owner)) return false
         val boundary = generateSequence(POLICY_BOUNDARY) { "$POLICY_BOUNDARY${UUID.randomUUID()}" }.first { it !in policy }
         val request = OutgoingRequest(
             method = HttpMethod.PUT,
@@ -266,13 +270,13 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Kartverket's access lists, from every page Altinn gives. Throws [IllegalStateException] when this client has no
+     * The owner's access lists, from every page Altinn gives. Throws [IllegalStateException] when this client has no
      * [AccessTokenProvider], since Altinn gives access lists only with a token.
      */
     public suspend fun listAccessLists(): List<AccessList> = readAccessLists(emptyList()).map { it.toAccessList() }
 
     /**
-     * Kartverket's access lists that are connected to [resource], from every page Altinn gives. Throws
+     * The owner's access lists that are connected to [resource], from every page Altinn gives. Throws
      * [IllegalStateException] when this client has no [AccessTokenProvider], since Altinn gives access lists only with
      * a token.
      */
@@ -292,7 +296,7 @@ public class ResourceRegistryClient(
         do {
             val parameters = query + listOfNotNull(pageToken?.let { "token" to it })
             val encoded = parameters.joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, Charsets.UTF_8)}" }
-            val path = if (encoded.isEmpty()) ACCESS_LIST_PATH else "$ACCESS_LIST_PATH?$encoded"
+            val path = if (encoded.isEmpty()) accessListPath else "$accessListPath?$encoded"
             val response = readWithToken(tokens, Http.url(platformBaseUrl, path))
             if (response.statusCode != 200) throw failed(response)
             val page = parse(response, AltinnAccessListPage.serializer())
@@ -303,7 +307,7 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Kartverket's access list [id], or null when Kartverket has none with this id. Throws [IllegalStateException] when
+     * The owner's access list [id], or null when the owner has none with this id. Throws [IllegalStateException] when
      * this client has no [AccessTokenProvider], since Altinn gives access lists only with a token.
      */
     public suspend fun getAccessList(id: String): AccessList? {
@@ -315,8 +319,8 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Creates Kartverket's access list [id] in Altinn and returns it as Altinn has it. Throws
-     * [AccessListAlreadyExistsException] when Kartverket has a list with this id, [AltinnRejectedException] when Altinn
+     * Creates the owner's access list [id] in Altinn and returns it as Altinn has it. Throws
+     * [AccessListAlreadyExistsException] when the owner has a list with this id, [AltinnRejectedException] when Altinn
      * would not take it, and [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun createAccessList(id: String, name: String, description: String?): AccessList {
@@ -326,8 +330,8 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Replaces the name and description of Kartverket's access list [id], and returns it as Altinn has it, or null when
-     * Kartverket has no list with this id. A [description] that is null empties it. Throws [AltinnRejectedException]
+     * Replaces the name and description of the owner's access list [id], and returns it as Altinn has it, or null when
+     * the owner has no list with this id. A [description] that is null empties it. Throws [AltinnRejectedException]
      * when Altinn would not take the change, and [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun updateAccessList(id: String, name: String, description: String?): AccessList? {
@@ -337,7 +341,7 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Deletes Kartverket's access list [id] and returns it as it was, or null when Kartverket has no list with this id.
+     * Deletes the owner's access list [id] and returns it as it was, or null when the owner has no list with this id.
      * Throws [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun deleteAccessList(id: String): AccessList? {
@@ -349,8 +353,8 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * One page of the members of Kartverket's access list [id], the first when [pageToken] is null, or null when
-     * Kartverket has no list with this id. Throws [InvalidPageTokenException] when Altinn will not take [pageToken],
+     * One page of the members of the owner's access list [id], the first when [pageToken] is null, or null when
+     * the owner has no list with this id. Throws [InvalidPageTokenException] when Altinn will not take [pageToken],
      * and [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun listAccessListMembers(id: String, pageToken: String? = null): AccessListMemberPage? {
@@ -368,8 +372,8 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Adds the organisation to Kartverket's access list [id], doing nothing when it is already on it. Returns false when
-     * Kartverket has no list with this id. Throws [UnknownOrganisationException] when Altinn does not know the
+     * Adds the organisation to the owner's access list [id], doing nothing when it is already on it. Returns false when
+     * the owner has no list with this id. Throws [UnknownOrganisationException] when Altinn does not know the
      * organisation, [AltinnRejectedException] when Altinn would not take the change, and [IllegalStateException] when
      * this client has no [AccessTokenProvider].
      */
@@ -377,8 +381,8 @@ public class ResourceRegistryClient(
         changeMember(HttpMethod.POST, id, organisationNumber)
 
     /**
-     * Removes the organisation from Kartverket's access list [id], doing nothing when it is not on it. Returns false
-     * when Kartverket has no list with this id. Throws [UnknownOrganisationException] when Altinn does not know the
+     * Removes the organisation from the owner's access list [id], doing nothing when it is not on it. Returns false
+     * when the owner has no list with this id. Throws [UnknownOrganisationException] when Altinn does not know the
      * organisation, [AltinnRejectedException] when Altinn would not take the change, and [IllegalStateException] when
      * this client has no [AccessTokenProvider].
      */
@@ -407,7 +411,7 @@ public class ResourceRegistryClient(
     private fun membersUrl(id: String) = URI("${accessListUrl(id)}/members")
 
     /**
-     * The resources Kartverket's access list [id] is connected to, from every page Altinn gives, or null when Kartverket
+     * The resources the owner's access list [id] is connected to, from every page Altinn gives, or null when the owner
      * has no list with this id. Throws [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun listAccessListConnections(id: String): List<AccessListConnection>? {
@@ -427,9 +431,9 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Connects Kartverket's access list [id] to Kartverket's resource [resource] for the [actions], or for every action
+     * Connects the owner's access list [id] to the owner's resource [resource] for the [actions], or for every action
      * when there are none. A connection that is there already gets these actions in place of its own. Returns the
-     * connection as Altinn has it, or null when Kartverket has no list or no resource with these ids. Throws
+     * connection as Altinn has it, or null when the owner has no list or no resource with these ids. Throws
      * [AltinnRejectedException] when Altinn would not take it, and [IllegalStateException] when this client has no
      * [AccessTokenProvider].
      */
@@ -456,8 +460,8 @@ public class ResourceRegistryClient(
     }
 
     /**
-     * Removes the connection between Kartverket's access list [id] and the resource [resource], and returns it as it
-     * was, or null when there is no such connection or Kartverket has no list with this id. Throws
+     * Removes the connection between the owner's access list [id] and the resource [resource], and returns it as it
+     * was, or null when there is no such connection or the owner has no list with this id. Throws
      * [IllegalStateException] when this client has no [AccessTokenProvider].
      */
     public suspend fun disconnectAccessList(id: String, resource: ResourceId): AccessListConnection? {
@@ -489,7 +493,7 @@ public class ResourceRegistryClient(
 
     private fun accessListUrl(id: String): URI {
         val segment = URLEncoder.encode(id, Charsets.UTF_8).replace("+", "%20")
-        return Http.url(platformBaseUrl, "$ACCESS_LIST_PATH/$segment")
+        return Http.url(platformBaseUrl, "$accessListPath/$segment")
     }
 
     private suspend fun readWithToken(tokens: AccessTokenProvider, url: URI): OutgoingResponse {
@@ -559,8 +563,6 @@ public class ResourceRegistryClient(
     internal companion object {
         const val RESOURCE_PATH = "/resourceregistry/api/v1/resource"
 
-        const val ACCESS_LIST_PATH = "/resourceregistry/api/v1/access-lists/$KARTVERKET_ORGCODE"
-
         private const val TARGET = "Altinn Resource Registry"
 
         private const val PARTY_NOT_FOUND = "RR-00001"
@@ -576,7 +578,7 @@ public class ResourceRegistryClient(
 
         /**
          * Altinn answers 400 to a resource it will not take, and 401 with `InvalidPrefix` to scopes that do not start
-         * with one of Kartverket's prefixes. Any other error is not about the resource.
+         * with one of the owner's prefixes. Any other error is not about the resource.
          */
         private fun rejection(e: AltinnException): AltinnRejectedException? {
             val body = e.responseBody?.let { runCatching { Http.json.parseToJsonElement(it) }.getOrNull() }

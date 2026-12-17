@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 class AccessListMembersTest {
 
-    private val members = "/resourceregistry/api/v1/access-lists/kv/internt/members"
+    private val members = "/resourceregistry/api/v1/access-lists/acme/internt/members"
 
     private val write = "altinn:resourceregistry/accesslist.write"
 
@@ -47,17 +47,17 @@ class AccessListMembersTest {
 
     @Test
     fun `adds organisations, skipping one already on the list, and answers with the members`() = mockApi {
-        change(HttpMethod.Post, """{"data":[${org("971040238")}]}""")
-        val response = change(HttpMethod.Post, """{"data":[${org("971040238")},${org("991825827")}]}""")
+        change(HttpMethod.Post, """{"data":[${org("999999999")}]}""")
+        val response = change(HttpMethod.Post, """{"data":[${org("999999999")},${org("991825827")}]}""")
 
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals(setOf("971040238", "991825827"), response.json().jsonObject.organisationNumbers().toSet())
-        assertEquals(setOf("971040238", "991825827"), read().json().jsonObject.organisationNumbers().toSet())
+        assertEquals(setOf("999999999", "991825827"), response.json().jsonObject.organisationNumbers().toSet())
+        assertEquals(setOf("999999999", "991825827"), read().json().jsonObject.organisationNumbers().toSet())
     }
 
     @Test
     fun `gives each member its party uuid, when it was added, and its identifiers`() = mockApi {
-        change(HttpMethod.Post, """{"data":[${org("971040238")}]}""")
+        change(HttpMethod.Post, """{"data":[${org("999999999")}]}""")
 
         val member = read().json().jsonObject.getValue("data").jsonArray.single().jsonObject
         val uuid = member.getValue("identifiers").jsonObject.getValue("urn:altinn:party:uuid").jsonPrimitive.content
@@ -67,8 +67,8 @@ class AccessListMembersTest {
 
     @Test
     fun `removes organisations, skipping one not on the list`() = mockApi {
-        change(HttpMethod.Post, """{"data":[${org("971040238")},${org("991825827")}]}""")
-        val response = change(HttpMethod.Delete, """{"data":[${org("971040238")},${org("311718371")}]}""")
+        change(HttpMethod.Post, """{"data":[${org("999999999")},${org("991825827")}]}""")
+        val response = change(HttpMethod.Delete, """{"data":[${org("999999999")},${org("311718371")}]}""")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(listOf("991825827"), response.json().jsonObject.organisationNumbers())
@@ -85,7 +85,7 @@ class AccessListMembersTest {
 
     @Test
     fun `changes nothing and answers RR-00001 when one organisation is unknown`() = mockApi {
-        val response = change(HttpMethod.Post, """{"data":[${org("971040238")},${org("123456789")}]}""")
+        val response = change(HttpMethod.Post, """{"data":[${org("999999999")},${org("123456789")}]}""")
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("RR-00001", response.json().jsonObject.getValue("code").jsonPrimitive.content)
@@ -94,7 +94,7 @@ class AccessListMembersTest {
 
     @Test
     fun `answers 400 to more than 100 members or a party URN it cannot read`() = mockApi {
-        val tooMany = (0..100).joinToString(",") { org("971040238") }
+        val tooMany = (0..100).joinToString(",") { org("999999999") }
         for (body in listOf("""{"data":[$tooMany]}""", """{"data":[${org("97104023")}]}""", """{"data":["urn:altinn:person:identifier-no:28897599238"]}""", "{}")) {
             assertEquals(HttpStatusCode.BadRequest, change(HttpMethod.Post, body).status, body)
         }
@@ -105,7 +105,7 @@ class AccessListMembersTest {
         val response = client.post(members) {
             header(HttpHeaders.Authorization, "Bearer ${altinnToken(write)}")
             contentType(ContentType.Text.Plain)
-            setBody("""{"data":[${org("971040238")}]}""")
+            setBody("""{"data":[${org("999999999")}]}""")
         }
 
         assertEquals(HttpStatusCode.UnsupportedMediaType, response.status)
@@ -114,16 +114,16 @@ class AccessListMembersTest {
 
     @Test
     fun `answers 404 for a list it does not have`() = mockApi {
-        val url = "/resourceregistry/api/v1/access-lists/kv/finnes-ikke/members"
+        val url = "/resourceregistry/api/v1/access-lists/acme/finnes-ikke/members"
 
         assertEquals(HttpStatusCode.NotFound, read(url).status)
-        assertEquals(HttpStatusCode.NotFound, change(HttpMethod.Post, """{"data":[${org("971040238")}]}""", url).status)
+        assertEquals(HttpStatusCode.NotFound, change(HttpMethod.Post, """{"data":[${org("999999999")}]}""", url).status)
         assertEquals(HttpStatusCode.NotFound, change(HttpMethod.Delete, """{"data":[]}""", url).status)
     }
 
     @Test
     fun `answers 403 to a change without a scope to write lists, or for another owner`() = mockApi {
-        val body = """{"data":[${org("971040238")}]}"""
+        val body = """{"data":[${org("999999999")}]}"""
 
         assertEquals(HttpStatusCode.Forbidden, change(HttpMethod.Post, body, scope = "altinn:resourceregistry/accesslist.read").status)
         assertEquals(HttpStatusCode.Forbidden, change(HttpMethod.Post, body, url = "/resourceregistry/api/v1/access-lists/skd/liste/members").status)

@@ -29,9 +29,9 @@ class AccessListConnectionsTest {
     private val sent = mutableListOf<OutgoingRequest>()
 
     private val altinnConnection =
-        """{"resourceIdentifier":"kv-geonorge","actionFilters":["read"],"createdAt":"2026-11-20T10:15:30+00:00","updatedAt":"2026-11-21T08:00:00+00:00"}"""
+        """{"resourceIdentifier":"acme-geonorge","actionFilters":["read"],"createdAt":"2026-11-20T10:15:30+00:00","updatedAt":"2026-11-21T08:00:00+00:00"}"""
 
-    private val connection = AccessListConnection("kv-geonorge", listOf("read"), "2026-11-20T10:15:30+00:00", "2026-11-21T08:00:00+00:00")
+    private val connection = AccessListConnection("acme-geonorge", listOf("read"), "2026-11-20T10:15:30+00:00", "2026-11-21T08:00:00+00:00")
 
     private suspend fun ApplicationTestBuilder.connect(id: String, resource: String, body: String) =
         client.put("/api/accesslists/$id/resources/$resource") {
@@ -45,75 +45,75 @@ class AccessListConnectionsTest {
     @Test
     fun `answers with the resources the list is connected to`() =
         testServer(altinnAnswering(sent, 200, """{"links":{},"data":[$altinnConnection]}""")) {
-            val response = client.get("/api/accesslists/kv-liste/resources")
+            val response = client.get("/api/accesslists/acme-liste/resources")
 
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(listOf(connection), Json.decodeFromString(ListSerializer(AccessListConnection.serializer()), response.bodyAsText()))
-            assertEquals("$ALTINN_LISTS/kv-liste/resource-connections", sent.single().url.toString())
+            assertEquals("$ALTINN_LISTS/acme-liste/resource-connections", sent.single().url.toString())
         }
 
     @Test
     fun `lists only the connections to resources the calling app has access to, by exact id or prefix`() {
-        val connections = listOf("kv-geonorge", "nrl-a", "kv-matrikkel-api").joinToString { altinnConnection.replace("kv-geonorge", it) }
+        val connections = listOf("acme-geonorge", "nrl-a", "acme-matrikkel-api").joinToString { altinnConnection.replace("acme-geonorge", it) }
         testServer(
             altinn = altinnAnswering(sent, 200, """{"links":{},"data":[$connections]}"""),
-            filtering = filteringAllowing("""{"exact":["kv-geonorge"],"prefix":["nrl-"]}"""),
+            filtering = filteringAllowing("""{"exact":["acme-geonorge"],"prefix":["nrl-"]}"""),
         ) {
-            val response = client.get("/api/accesslists/kv-liste/resources") { header(CLIENT_CERTIFICATE_HEADER, CERTIFICATE) }
+            val response = client.get("/api/accesslists/acme-liste/resources") { header(CLIENT_CERTIFICATE_HEADER, CERTIFICATE) }
 
             val resources = Json.decodeFromString(ListSerializer(AccessListConnection.serializer()), response.bodyAsText()).map { it.resourceId }
-            assertEquals(listOf("kv-geonorge", "nrl-a"), resources)
+            assertEquals(listOf("acme-geonorge", "nrl-a"), resources)
         }
     }
 
     @Test
     fun `gives 400 for the connections when filtering is on and X-Forwarded-Client-Cert is missing, without asking Altinn`() = testServer(
         altinn = altinnAnswering(sent, 200, """{"links":{},"data":[$altinnConnection]}"""),
-        filtering = filteringAllowing("""{"exact":["kv-geonorge"],"prefix":[]}"""),
+        filtering = filteringAllowing("""{"exact":["acme-geonorge"],"prefix":[]}"""),
     ) {
-        client.get("/api/accesslists/kv-liste/resources").assertProblem(missingClientCertificate)
+        client.get("/api/accesslists/acme-liste/resources").assertProblem(missingClientCertificate)
 
         assertTrue(sent.isEmpty(), "Altinn was called: $sent")
     }
 
     @Test
-    fun `gives 404 for the connections of a list Kartverket does not have`() = testServer(altinnAnswering(sent, 404)) {
-        client.get("/api/accesslists/kv-finnes-ikke/resources").assertProblem(accessListNotFound)
+    fun `gives 404 for the connections of a list Acme does not have`() = testServer(altinnAnswering(sent, 404)) {
+        client.get("/api/accesslists/acme-finnes-ikke/resources").assertProblem(accessListNotFound)
     }
 
     @Test
     fun `connects the list to the resource for the actions sent, and answers with the connection`() =
         testServer(altinnAnswering(sent, 200, altinnConnection)) {
-            val response = connect("kv-liste", "kv-geonorge", """{"actions":["read"]}""")
+            val response = connect("acme-liste", "acme-geonorge", """{"actions":["read"]}""")
 
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(connection, response.connection())
             val request = sent.single()
             assertEquals(HttpMethod.PUT, request.method)
-            assertEquals("$ALTINN_LISTS/kv-liste/resource-connections/kv-geonorge", request.url.toString())
+            assertEquals("$ALTINN_LISTS/acme-liste/resource-connections/acme-geonorge", request.url.toString())
             assertEquals("""{"actionFilters":["read"]}""", request.body!!.decodeToString())
         }
 
     @Test
     fun `connects the list for every action when no actions are sent`() = testServer(altinnAnswering(sent, 200, altinnConnection)) {
-        connect("kv-liste", "kv-geonorge", "{}")
+        connect("acme-liste", "acme-geonorge", "{}")
 
         assertEquals("""{"actionFilters":[]}""", sent.single().body!!.decodeToString())
     }
 
     @Test
-    fun `gives 404 when Kartverket has no such list or resource`() = testServer(altinnAnswering(sent, 404)) {
-        connect("kv-liste", "kv-geonorge", "{}")
+    fun `gives 404 when Acme has no such list or resource`() = testServer(altinnAnswering(sent, 404)) {
+        connect("acme-liste", "acme-geonorge", "{}")
             .assertProblem(ErrorResponse.of(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, NO_LIST_OR_RESOURCE))
     }
 
     @Test
     fun `gives 400 for an invalid id or body, without asking Altinn`() = testServer(altinnAnswering(sent, 200, altinnConnection)) {
-        connect("KV-LISTE", "kv-geonorge", "{}").assertProblem(invalidId("id"))
-        connect("kv-liste", "kv:geonorge", "{}").assertProblem(invalidId("resourceId"))
-        client.delete("/api/accesslists/KV-LISTE/resources/kv-geonorge").assertProblem(invalidId("id"))
-        client.delete("/api/accesslists/kv-liste/resources/kv:geonorge").assertProblem(invalidId("resourceId"))
-        connect("kv-liste", "kv-geonorge", """{"actions":"read"}""").assertProblem(
+        connect("ACME-LISTE", "acme-geonorge", "{}").assertProblem(invalidId("id"))
+        connect("acme-liste", "acme:geonorge", "{}").assertProblem(invalidId("resourceId"))
+        client.delete("/api/accesslists/ACME-LISTE/resources/acme-geonorge").assertProblem(invalidId("id"))
+        client.delete("/api/accesslists/acme-liste/resources/acme:geonorge").assertProblem(invalidId("resourceId"))
+        connect("acme-liste", "acme-geonorge", """{"actions":"read"}""").assertProblem(
             ErrorResponse.of(
                 ProblemType.MALFORMED_REQUEST,
                 HttpStatusCode.BadRequest,
@@ -127,18 +127,18 @@ class AccessListConnectionsTest {
     @Test
     fun `disconnects the list from the resource and answers with the connection as it was`() =
         testServer(altinnAnswering(sent, 200, altinnConnection)) {
-            val response = client.delete("/api/accesslists/kv-liste/resources/kv-geonorge")
+            val response = client.delete("/api/accesslists/acme-liste/resources/acme-geonorge")
 
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(connection, response.connection())
             val request = sent.single()
             assertEquals(HttpMethod.DELETE, request.method)
-            assertEquals("$ALTINN_LISTS/kv-liste/resource-connections/kv-geonorge", request.url.toString())
+            assertEquals("$ALTINN_LISTS/acme-liste/resource-connections/acme-geonorge", request.url.toString())
         }
 
     @Test
     fun `gives 404 when the list is not connected to the resource`() = testServer(altinnAnswering(sent, 204)) {
-        client.delete("/api/accesslists/kv-liste/resources/kv-geonorge")
+        client.delete("/api/accesslists/acme-liste/resources/acme-geonorge")
             .assertProblem(ErrorResponse.of(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, NO_CONNECTION))
     }
 }

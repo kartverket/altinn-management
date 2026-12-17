@@ -7,7 +7,7 @@ import no.kartverket.altinnmanagement.client.AccessList as ClientAccessList
 
 @Serializable
 @JsonSchema.Description(
-    "One of Kartverket's access lists in Altinn, with the values Altinn has. A field Altinn has no value for is left " +
+    "One of the owner's access lists in Altinn, with the values Altinn has. A field Altinn has no value for is left " +
         "out. Connected to a resource, the list decides which organisations get access to it.",
 )
 data class AccessList(
@@ -15,7 +15,7 @@ data class AccessList(
     val accessListId: String,
 
     @JsonSchema.Type(JsonType.STRING)
-    @JsonSchema.Description("The list as a subject in a policy, like `urn:altinn:access-list:kv:{accessListId}`.")
+    @JsonSchema.Description("The list as a subject in a policy, like `urn:altinn:access-list:{orgCode}:{accessListId}`.")
     val urn: String? = null,
 
     @JsonSchema.Type(JsonType.STRING)

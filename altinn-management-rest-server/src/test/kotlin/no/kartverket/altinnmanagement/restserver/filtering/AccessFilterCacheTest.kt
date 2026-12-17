@@ -19,7 +19,7 @@ class AccessFilterCacheTest {
     }
 
     private val filter = AccessFilter(
-        scopes = Filter(exact = listOf("kartverk:dokumentbestilling"), prefix = emptyList()),
+        scopes = Filter(exact = listOf("acme:dokumentbestilling"), prefix = emptyList()),
         resources = Filter(exact = listOf("res-exact"), prefix = emptyList()),
     )
 

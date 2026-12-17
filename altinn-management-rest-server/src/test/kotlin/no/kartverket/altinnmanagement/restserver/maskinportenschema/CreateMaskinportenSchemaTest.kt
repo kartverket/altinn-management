@@ -43,13 +43,13 @@ class CreateMaskinportenSchemaTest {
 
     private val fullBody = """
         {
-          "resourceId": "kv-eksempel",
-          "scopes": ["kartverk:eksempel.read", "kartverk:eksempel.write"],
+          "resourceId": "acme-eksempel",
+          "scopes": ["acme:eksempel.read", "acme:eksempel.write"],
           "title": $texts,
           "description": $texts,
           "delegationDescription": $texts,
-          "homepage": "https://kartverket.no/eksempel",
-          "contactPoints": [{ "category": "Kundesenter", "email": "kundesenter@kartverket.no" }],
+          "homepage": "https://example.com/eksempel",
+          "contactPoints": [{ "category": "Kundesenter", "email": "support@example.com" }],
           "keywords": [{ "word": "eksempel", "language": "nb" }],
           "status": "Completed"
         }
@@ -57,8 +57,8 @@ class CreateMaskinportenSchemaTest {
 
     private val minimalBody = """
         {
-          "resourceId": "kv-eksempel",
-          "scopes": ["kartverk:eksempel.read"],
+          "resourceId": "acme-eksempel",
+          "scopes": ["acme:eksempel.read"],
           "title": $texts,
           "description": $texts,
           "delegationDescription": $texts
@@ -85,18 +85,18 @@ class CreateMaskinportenSchemaTest {
         val response = create(fullBody)
 
         assertEquals(HttpStatusCode.Created, response.status)
-        assertEquals("/api/maskinportenschemas/kv-eksempel", response.headers[HttpHeaders.Location])
+        assertEquals("/api/maskinportenschemas/acme-eksempel", response.headers[HttpHeaders.Location])
         assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
         val text = MultilingualText(en = "Example", nb = "Eksempel", nn = "Døme")
         assertEquals(
             MaskinportenSchema(
-                resourceId = "kv-eksempel",
-                scopes = listOf("kartverk:eksempel.read", "kartverk:eksempel.write"),
+                resourceId = "acme-eksempel",
+                scopes = listOf("acme:eksempel.read", "acme:eksempel.write"),
                 title = text,
                 description = text,
                 delegationDescription = text,
-                homepage = "https://kartverket.no/eksempel",
-                contactPoints = listOf(ContactPoint(category = "Kundesenter", email = "kundesenter@kartverket.no")),
+                homepage = "https://example.com/eksempel",
+                contactPoints = listOf(ContactPoint(category = "Kundesenter", email = "support@example.com")),
                 keywords = listOf(Keyword(word = "eksempel", language = "nb")),
                 status = "Completed",
                 delegable = true,
@@ -108,7 +108,7 @@ class CreateMaskinportenSchemaTest {
     }
 
     @Test
-    fun `sends Altinn the resource owned by Kartverket, with a POST and an Altinn token`() = testServer(altinn()) {
+    fun `sends Altinn the resource owned by Acme, with a POST and an Altinn token`() = testServer(altinn()) {
         create(fullBody)
 
         val request = sent.single()
@@ -122,22 +122,22 @@ class CreateMaskinportenSchemaTest {
             Json.parseToJsonElement(
                 """
                 {
-                  "identifier": "kv-eksempel",
+                  "identifier": "acme-eksempel",
                   "title": $texts,
                   "description": $texts,
                   "rightDescription": $texts,
-                  "homepage": "https://kartverket.no/eksempel",
+                  "homepage": "https://example.com/eksempel",
                   "status": "Completed",
-                  "contactPoints": [{ "category": "Kundesenter", "email": "kundesenter@kartverket.no" }],
+                  "contactPoints": [{ "category": "Kundesenter", "email": "support@example.com" }],
                   "keywords": [{ "word": "eksempel", "language": "nb" }],
                   "resourceReferences": [
-                    { "referenceSource": "Default", "reference": "kartverk:eksempel.read", "referenceType": "MaskinportenScope" },
-                    { "referenceSource": "Default", "reference": "kartverk:eksempel.write", "referenceType": "MaskinportenScope" }
+                    { "referenceSource": "Default", "reference": "acme:eksempel.read", "referenceType": "MaskinportenScope" },
+                    { "referenceSource": "Default", "reference": "acme:eksempel.write", "referenceType": "MaskinportenScope" }
                   ],
                   "delegable": true,
                   "visible": true,
                   "resourceType": "MaskinportenSchema",
-                  "hasCompetentAuthority": { "organization": "971040238", "orgcode": "kv" },
+                  "hasCompetentAuthority": { "organization": "999999999", "orgcode": "acme" },
                   "accessListMode": "Disabled"
                 }
                 """,
@@ -176,8 +176,8 @@ class CreateMaskinportenSchemaTest {
     fun `gives 400 naming every invalid value and missing language, without asking Altinn`() = testServer(altinn()) {
         val body = """
             {
-              "resourceId": "Kv eksempel",
-              "scopes": ["kartverk:eksempel.read", " "],
+              "resourceId": "Acme eksempel",
+              "scopes": ["acme:eksempel.read", " "],
               "title": {"en":"Example","nb":"Eksempel"},
               "description": {"en":"","nb":"Eksempel","nn":"Døme"},
               "delegationDescription": $texts,
@@ -205,7 +205,7 @@ class CreateMaskinportenSchemaTest {
     @Test
     fun `gives 400 for a resourceId that Altinn uses as a route, without asking Altinn`() = testServer(altinn()) {
         for (id in listOf("resourcelist", "export", "search", "updated", "changes", "orgs")) {
-            create(minimalBody.replace("kv-eksempel", id)).assertProblem(
+            create(minimalBody.replace("acme-eksempel", id)).assertProblem(
                 validationError(
                     FieldError("resourceId", ValidationCode.INVALID_FORMAT, "resourceId must not be $id, which Altinn uses as a route"),
                 ),
@@ -217,14 +217,14 @@ class CreateMaskinportenSchemaTest {
 
     @Test
     fun `gives 400 when the list of scopes is empty`() = testServer(altinn()) {
-        create(minimalBody.replace("""["kartverk:eksempel.read"]""", "[]")).assertProblem(
+        create(minimalBody.replace("""["acme:eksempel.read"]""", "[]")).assertProblem(
             validationError(FieldError("scopes", ValidationCode.MISSING, "scopes is required")),
         )
     }
 
     @Test
     fun `gives 400 for a scope with whitespace, which no OAuth scope can hold, without asking Altinn`() = testServer(altinn()) {
-        create(minimalBody.replace("""["kartverk:eksempel.read"]""", """["kartverk:ok", "kartverk:a b", "kartverk:a\tb"]""")).assertProblem(
+        create(minimalBody.replace("""["acme:eksempel.read"]""", """["acme:ok", "acme:a b", "acme:a\tb"]""")).assertProblem(
             validationError(
                 FieldError("scopes[1]", ValidationCode.INVALID_FORMAT, "scopes[1] must not contain whitespace"),
                 FieldError("scopes[2]", ValidationCode.INVALID_FORMAT, "scopes[2] must not contain whitespace"),
@@ -240,7 +240,7 @@ class CreateMaskinportenSchemaTest {
             "not json",
             "",
             "[]",
-            minimalBody.replace("""["kartverk:eksempel.read"]""", "\"kartverk:eksempel.read\""),
+            minimalBody.replace("""["acme:eksempel.read"]""", "\"acme:eksempel.read\""),
             minimalBody.replace("delegationDescription", "rightDescription"),
         )
         for (body in unreadable) {
@@ -263,8 +263,8 @@ class CreateMaskinportenSchemaTest {
     @Test
     fun `gives 400 for a body that gives a name twice or holds more than one value, so it is read as filtering reads it`() = testServer(altinn()) {
         val ambiguous = listOf(
-            minimalBody.replaceFirst("{", """{ "scopes": ["kartverk:annet"],"""),
-            minimalBody.replace(""""resourceId": "kv-eksempel",""", """"resourceId": "kv-eksempel", "resourceId": "kv-annet","""),
+            minimalBody.replaceFirst("{", """{ "scopes": ["acme:annet"],"""),
+            minimalBody.replace(""""resourceId": "acme-eksempel",""", """"resourceId": "acme-eksempel", "resourceId": "acme-annet","""),
             "$minimalBody {}",
         )
         for (ambiguousBody in ambiguous) {
@@ -294,7 +294,7 @@ class CreateMaskinportenSchemaTest {
 
     @Test
     fun `gives 409 when Altinn already has a resource with the id`() =
-        testServer(altinn(status = 409, body = "\"The Resource already exist: kv-eksempel\"")) {
+        testServer(altinn(status = 409, body = "\"The Resource already exist: acme-eksempel\"")) {
             create(minimalBody).assertProblem(
                 ErrorResponse.of(ProblemType.CONFLICT, HttpStatusCode.Conflict, "Altinn already has a resource with this id"),
             )

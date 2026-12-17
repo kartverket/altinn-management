@@ -3,13 +3,13 @@
     "info": {
         "title": "Altinn Management REST API",
         "version": "v0",
-        "description": "Manages Kartverket's resources in Altinn's Resource Registry."
+        "description": "Manages the resources and access lists of one organisation, the owner, in Altinn's Resource Registry. The server is set up for its owner with `ALTINN_ORGANISATION_NUMBER` and `ALTINN_ORG_CODE`."
     },
     "paths": {
         "/api/maskinportenschemas": {
             "post": {
                 "summary": "Create a MaskinportenSchema",
-                "description": "Creates a resource of type `MaskinportenSchema` in Altinn, owned by Kartverket. This API checks the fields first, and Altinn checks them again, so a resource that passes here can still be rejected. The resource has no policy yet, so it cannot be delegated until it gets one with `PUT /api/maskinportenschemas/{id}/policy`.",
+                "description": "Creates a resource of type `MaskinportenSchema` in Altinn, in the owner's name. This API checks the fields first, and Altinn checks them again, so a resource that passes here can still be rejected. The resource has no policy yet, so it cannot be delegated until it gets one with `PUT /api/maskinportenschemas/{id}/policy`.",
                 "parameters": [
                     {
                         "name": "X-Request-ID",
@@ -30,39 +30,39 @@
                             "examples": {
                                 "NewMaskinportenSchema": {
                                     "value": {
-                                        "resourceId": "kv-matrikkel-brukernavn",
+                                        "resourceId": "acme-weather-api",
                                         "scopes": [
-                                            "kartverk:matrikkel:brukernavn"
+                                            "acme:weather.read"
                                         ],
                                         "title": {
-                                            "en": "Cadastre API",
-                                            "nb": "Matrikkel API",
-                                            "nn": "Matrikkel API"
+                                            "en": "Weather API",
+                                            "nb": "Vær-API",
+                                            "nn": "Vêr-API"
                                         },
                                         "description": {
-                                            "en": "Machine-to-machine access to the Cadastre.",
-                                            "nb": "Maskinell tilgang til Matrikkelen.",
-                                            "nn": "Maskinell tilgang til Matrikkelen."
+                                            "en": "Machine-to-machine access to weather forecasts.",
+                                            "nb": "Maskinell tilgang til værvarsler.",
+                                            "nn": "Maskinell tilgang til vêrvarsel."
                                         },
                                         "delegationDescription": {
-                                            "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                            "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                            "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                            "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                            "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                            "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                         },
-                                        "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                        "homepage": "https://example.com/weather-api",
                                         "contactPoints": [
                                             {
-                                                "category": "Kartverket Kundesenter",
-                                                "email": "kundesenter@kartverket.no"
+                                                "category": "Customer service",
+                                                "email": "support@example.com"
                                             }
                                         ],
                                         "keywords": [
                                             {
-                                                "word": "matrikkel",
+                                                "word": "vær",
                                                 "language": "nb"
                                             },
                                             {
-                                                "word": "cadastre",
+                                                "word": "weather",
                                                 "language": "en"
                                             }
                                         ],
@@ -101,39 +101,39 @@
                                 "examples": {
                                     "MaskinportenSchema": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-brukernavn",
+                                            "resourceId": "acme-weather-api",
                                             "scopes": [
-                                                "kartverk:matrikkel:brukernavn"
+                                                "acme:weather.read"
                                             ],
                                             "title": {
-                                                "en": "Cadastre API",
-                                                "nb": "Matrikkel API",
-                                                "nn": "Matrikkel API"
+                                                "en": "Weather API",
+                                                "nb": "Vær-API",
+                                                "nn": "Vêr-API"
                                             },
                                             "description": {
-                                                "en": "Machine-to-machine access to the Cadastre.",
-                                                "nb": "Maskinell tilgang til Matrikkelen.",
-                                                "nn": "Maskinell tilgang til Matrikkelen."
+                                                "en": "Machine-to-machine access to weather forecasts.",
+                                                "nb": "Maskinell tilgang til værvarsler.",
+                                                "nn": "Maskinell tilgang til vêrvarsel."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                             },
-                                            "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                            "homepage": "https://example.com/weather-api",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "matrikkel",
+                                                    "word": "vær",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "cadastre",
+                                                    "word": "weather",
                                                     "language": "en"
                                                 }
                                             ],
@@ -292,13 +292,13 @@
                 }
             },
             "get": {
-                "summary": "List Kartverket's MaskinportenSchemas",
-                "description": "Gets Kartverket's resources of type `MaskinportenSchema` from Altinn, or with `scope`, only the ones that give that Maskinporten scope. When filtering is on, this API only returns the ones the calling app has access to: the resource, and every one of its scopes, must be in the app's `exact` list or start with one of its prefixes. This holds with `scope` too, so a resource that also gives a scope the app may not see is left out. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets. Altinn's search returns the newest version of each resource that matches, so if a resource's type or owner has changed, the list can hold an older version of it. Get a resource by its id to be sure you have its current version.",
+                "summary": "List the owner's MaskinportenSchemas",
+                "description": "Gets the owner's resources of type `MaskinportenSchema` from Altinn, or with `scope`, only the ones that give that Maskinporten scope. When filtering is on, this API only returns the ones the calling app has access to: the resource, and every one of its scopes, must be in the app's `exact` list or start with one of its prefixes. This holds with `scope` too, so a resource that also gives a scope the app may not see is left out. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets. Altinn's search returns the newest version of each resource that matches, so if a resource's type or owner has changed, the list can hold an older version of it. Get a resource by its id to be sure you have its current version.",
                 "parameters": [
                     {
                         "name": "scope",
                         "in": "query",
-                        "description": "Only the resources that give this Maskinporten scope, for example `kartverk:matrikkel:brukernavn`. It must match exactly, case included. Send one scope, at most once.",
+                        "description": "Only the resources that give this Maskinporten scope, for example `acme:weather.read`. It must match exactly, case included. Send one scope, at most once.",
                         "schema": {
                             "type": "string"
                         }
@@ -323,7 +323,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Kartverket's MaskinportenSchemas, only those that give `scope` when it is sent, and when filtering is on, only those the calling app has access to. The list is empty if there are none.",
+                        "description": "The owner's MaskinportenSchemas, only those that give `scope` when it is sent, and when filtering is on, only those the calling app has access to. The list is empty if there are none.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -345,39 +345,39 @@
                                     "MaskinportenSchemas": {
                                         "value": [
                                             {
-                                                "resourceId": "kv-matrikkel-brukernavn",
+                                                "resourceId": "acme-weather-api",
                                                 "scopes": [
-                                                    "kartverk:matrikkel:brukernavn"
+                                                    "acme:weather.read"
                                                 ],
                                                 "title": {
-                                                    "en": "Cadastre API",
-                                                    "nb": "Matrikkel API",
-                                                    "nn": "Matrikkel API"
+                                                    "en": "Weather API",
+                                                    "nb": "Vær-API",
+                                                    "nn": "Vêr-API"
                                                 },
                                                 "description": {
-                                                    "en": "Machine-to-machine access to the Cadastre.",
-                                                    "nb": "Maskinell tilgang til Matrikkelen.",
-                                                    "nn": "Maskinell tilgang til Matrikkelen."
+                                                    "en": "Machine-to-machine access to weather forecasts.",
+                                                    "nb": "Maskinell tilgang til værvarsler.",
+                                                    "nn": "Maskinell tilgang til vêrvarsel."
                                                 },
                                                 "delegationDescription": {
-                                                    "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                    "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                    "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                    "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                    "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                    "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                                 },
-                                                "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                                "homepage": "https://example.com/weather-api",
                                                 "contactPoints": [
                                                     {
-                                                        "category": "Kartverket Kundesenter",
-                                                        "email": "kundesenter@kartverket.no"
+                                                        "category": "Customer service",
+                                                        "email": "support@example.com"
                                                     }
                                                 ],
                                                 "keywords": [
                                                     {
-                                                        "word": "matrikkel",
+                                                        "word": "vær",
                                                         "language": "nb"
                                                     },
                                                     {
-                                                        "word": "cadastre",
+                                                        "word": "weather",
                                                         "language": "en"
                                                     }
                                                 ],
@@ -512,12 +512,12 @@
         "/api/maskinportenschemas/{id}": {
             "put": {
                 "summary": "Change a MaskinportenSchema",
-                "description": "Replaces the MaskinportenSchema with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner, is kept as it is, and so are `status`, `delegable` and `visible`. Only Kartverket's resources of type `MaskinportenSchema` can be changed: any other resource gives `404`, as if it did not exist.",
+                "description": "Replaces the MaskinportenSchema with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type `MaskinportenSchema` can be changed: any other resource gives `404`, as if it did not exist.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-brukernavn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -544,37 +544,37 @@
                                 "MaskinportenSchema": {
                                     "value": {
                                         "scopes": [
-                                            "kartverk:matrikkel:brukernavn"
+                                            "acme:weather.read"
                                         ],
                                         "title": {
-                                            "en": "Cadastre API",
-                                            "nb": "Matrikkel API",
-                                            "nn": "Matrikkel API"
+                                            "en": "Weather API",
+                                            "nb": "Vær-API",
+                                            "nn": "Vêr-API"
                                         },
                                         "description": {
-                                            "en": "Machine-to-machine access to the Cadastre.",
-                                            "nb": "Maskinell tilgang til Matrikkelen.",
-                                            "nn": "Maskinell tilgang til Matrikkelen."
+                                            "en": "Machine-to-machine access to weather forecasts.",
+                                            "nb": "Maskinell tilgang til værvarsler.",
+                                            "nn": "Maskinell tilgang til vêrvarsel."
                                         },
                                         "delegationDescription": {
-                                            "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                            "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                            "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                            "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                            "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                            "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                         },
-                                        "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                        "homepage": "https://example.com/weather-api",
                                         "contactPoints": [
                                             {
-                                                "category": "Kartverket Kundesenter",
-                                                "email": "kundesenter@kartverket.no"
+                                                "category": "Customer service",
+                                                "email": "support@example.com"
                                             }
                                         ],
                                         "keywords": [
                                             {
-                                                "word": "matrikkel",
+                                                "word": "vær",
                                                 "language": "nb"
                                             },
                                             {
-                                                "word": "cadastre",
+                                                "word": "weather",
                                                 "language": "en"
                                             }
                                         ]
@@ -605,39 +605,39 @@
                                 "examples": {
                                     "MaskinportenSchema": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-brukernavn",
+                                            "resourceId": "acme-weather-api",
                                             "scopes": [
-                                                "kartverk:matrikkel:brukernavn"
+                                                "acme:weather.read"
                                             ],
                                             "title": {
-                                                "en": "Cadastre API",
-                                                "nb": "Matrikkel API",
-                                                "nn": "Matrikkel API"
+                                                "en": "Weather API",
+                                                "nb": "Vær-API",
+                                                "nn": "Vêr-API"
                                             },
                                             "description": {
-                                                "en": "Machine-to-machine access to the Cadastre.",
-                                                "nb": "Maskinell tilgang til Matrikkelen.",
-                                                "nn": "Maskinell tilgang til Matrikkelen."
+                                                "en": "Machine-to-machine access to weather forecasts.",
+                                                "nb": "Maskinell tilgang til værvarsler.",
+                                                "nn": "Maskinell tilgang til vêrvarsel."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                             },
-                                            "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                            "homepage": "https://example.com/weather-api",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "matrikkel",
+                                                    "word": "vær",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "cadastre",
+                                                    "word": "weather",
                                                     "language": "en"
                                                 }
                                             ],
@@ -708,7 +708,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no MaskinportenSchema with this id in Altinn.",
+                        "description": "The owner has no MaskinportenSchema with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -797,12 +797,12 @@
             },
             "get": {
                 "summary": "Get a MaskinportenSchema",
-                "description": "Gets the resource with this id from Altinn. Only Kartverket's resources of type `MaskinportenSchema` are found: any other resource gives `404`, as if it did not exist.",
+                "description": "Gets the resource with this id from Altinn. Only the owner's resources of type `MaskinportenSchema` are found: any other resource gives `404`, as if it did not exist.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-brukernavn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -839,39 +839,39 @@
                                 "examples": {
                                     "MaskinportenSchema": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-brukernavn",
+                                            "resourceId": "acme-weather-api",
                                             "scopes": [
-                                                "kartverk:matrikkel:brukernavn"
+                                                "acme:weather.read"
                                             ],
                                             "title": {
-                                                "en": "Cadastre API",
-                                                "nb": "Matrikkel API",
-                                                "nn": "Matrikkel API"
+                                                "en": "Weather API",
+                                                "nb": "Vær-API",
+                                                "nn": "Vêr-API"
                                             },
                                             "description": {
-                                                "en": "Machine-to-machine access to the Cadastre.",
-                                                "nb": "Maskinell tilgang til Matrikkelen.",
-                                                "nn": "Maskinell tilgang til Matrikkelen."
+                                                "en": "Machine-to-machine access to weather forecasts.",
+                                                "nb": "Maskinell tilgang til værvarsler.",
+                                                "nn": "Maskinell tilgang til vêrvarsel."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                             },
-                                            "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                            "homepage": "https://example.com/weather-api",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "matrikkel",
+                                                    "word": "vær",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "cadastre",
+                                                    "word": "weather",
                                                     "language": "en"
                                                 }
                                             ],
@@ -1012,12 +1012,12 @@
         "/api/maskinportenschemas/{id}/withdraw": {
             "put": {
                 "summary": "Withdraw a MaskinportenSchema",
-                "description": "Altinn does not let a resource be deleted in production, so this makes it neither `delegable` nor `visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. Like `PUT`, it only works on Kartverket's MaskinportenSchemas.",
+                "description": "Altinn does not let a resource be deleted in production, so this makes it neither `delegable` nor `visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. Like `PUT`, it only works on the owner's MaskinportenSchemas.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-brukernavn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -1054,39 +1054,39 @@
                                 "examples": {
                                     "MaskinportenSchema": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-brukernavn",
+                                            "resourceId": "acme-weather-api",
                                             "scopes": [
-                                                "kartverk:matrikkel:brukernavn"
+                                                "acme:weather.read"
                                             ],
                                             "title": {
-                                                "en": "Cadastre API",
-                                                "nb": "Matrikkel API",
-                                                "nn": "Matrikkel API"
+                                                "en": "Weather API",
+                                                "nb": "Vær-API",
+                                                "nn": "Vêr-API"
                                             },
                                             "description": {
-                                                "en": "Machine-to-machine access to the Cadastre.",
-                                                "nb": "Maskinell tilgang til Matrikkelen.",
-                                                "nn": "Maskinell tilgang til Matrikkelen."
+                                                "en": "Machine-to-machine access to weather forecasts.",
+                                                "nb": "Maskinell tilgang til værvarsler.",
+                                                "nn": "Maskinell tilgang til vêrvarsel."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                             },
-                                            "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                            "homepage": "https://example.com/weather-api",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "matrikkel",
+                                                    "word": "vær",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "cadastre",
+                                                    "word": "weather",
                                                     "language": "en"
                                                 }
                                             ],
@@ -1144,7 +1144,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no MaskinportenSchema with this id in Altinn.",
+                        "description": "The owner has no MaskinportenSchema with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1235,12 +1235,12 @@
         "/api/maskinportenschemas/{id}/restore": {
             "put": {
                 "summary": "Restore a withdrawn MaskinportenSchema",
-                "description": "Undoes a withdrawal: makes the MaskinportenSchema `delegable` and `visible` again and sets its `status` to `Completed`, since Altinn keeps no record of the status it had before. The rest is kept as it is. A MaskinportenSchema that is not withdrawn gives `409`, and is not changed. Like `PUT`, it only works on Kartverket's MaskinportenSchemas.",
+                "description": "Undoes a withdrawal: makes the MaskinportenSchema `delegable` and `visible` again and sets its `status` to `Completed`, since Altinn keeps no record of the status it had before. The rest is kept as it is. A MaskinportenSchema that is not withdrawn gives `409`, and is not changed. Like `PUT`, it only works on the owner's MaskinportenSchemas.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-brukernavn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -1277,39 +1277,39 @@
                                 "examples": {
                                     "MaskinportenSchema": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-brukernavn",
+                                            "resourceId": "acme-weather-api",
                                             "scopes": [
-                                                "kartverk:matrikkel:brukernavn"
+                                                "acme:weather.read"
                                             ],
                                             "title": {
-                                                "en": "Cadastre API",
-                                                "nb": "Matrikkel API",
-                                                "nn": "Matrikkel API"
+                                                "en": "Weather API",
+                                                "nb": "Vær-API",
+                                                "nn": "Vêr-API"
                                             },
                                             "description": {
-                                                "en": "Machine-to-machine access to the Cadastre.",
-                                                "nb": "Maskinell tilgang til Matrikkelen.",
-                                                "nn": "Maskinell tilgang til Matrikkelen."
+                                                "en": "Machine-to-machine access to weather forecasts.",
+                                                "nb": "Maskinell tilgang til værvarsler.",
+                                                "nn": "Maskinell tilgang til vêrvarsel."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                             },
-                                            "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                            "homepage": "https://example.com/weather-api",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "matrikkel",
+                                                    "word": "vær",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "cadastre",
+                                                    "word": "weather",
                                                     "language": "en"
                                                 }
                                             ],
@@ -1367,7 +1367,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no MaskinportenSchema with this id in Altinn.",
+                        "description": "The owner has no MaskinportenSchema with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1487,12 +1487,12 @@
         "/api/maskinportenschemas/{id}/accesslistmode": {
             "put": {
                 "summary": "Turn access lists on or off for a MaskinportenSchema",
-                "description": "Turns access lists on or off for the resource, and keeps the rest of it as it is in Altinn. While they are `Enabled`, Altinn gives access only to organisations on one of the resource's connected access lists, and never to a person on their own behalf. With no list connected, no one gets access, and this API does not check for one. It only works on Kartverket's MaskinportenSchemas.",
+                "description": "Turns access lists on or off for the resource, and keeps the rest of it as it is in Altinn. While they are `Enabled`, Altinn gives access only to organisations on one of the resource's connected access lists, and never to a person on their own behalf. With no list connected, no one gets access, and this API does not check for one. It only works on the owner's MaskinportenSchemas.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-brukernavn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -1546,39 +1546,39 @@
                                 "examples": {
                                     "MaskinportenSchema": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-brukernavn",
+                                            "resourceId": "acme-weather-api",
                                             "scopes": [
-                                                "kartverk:matrikkel:brukernavn"
+                                                "acme:weather.read"
                                             ],
                                             "title": {
-                                                "en": "Cadastre API",
-                                                "nb": "Matrikkel API",
-                                                "nn": "Matrikkel API"
+                                                "en": "Weather API",
+                                                "nb": "Vær-API",
+                                                "nn": "Vêr-API"
                                             },
                                             "description": {
-                                                "en": "Machine-to-machine access to the Cadastre.",
-                                                "nb": "Maskinell tilgang til Matrikkelen.",
-                                                "nn": "Maskinell tilgang til Matrikkelen."
+                                                "en": "Machine-to-machine access to weather forecasts.",
+                                                "nb": "Maskinell tilgang til værvarsler.",
+                                                "nn": "Maskinell tilgang til vêrvarsel."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di."
+                                                "en": "Allows a system provider to use the Weather API on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di."
                                             },
-                                            "homepage": "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                                            "homepage": "https://example.com/weather-api",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "matrikkel",
+                                                    "word": "vær",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "cadastre",
+                                                    "word": "weather",
                                                     "language": "en"
                                                 }
                                             ],
@@ -1642,7 +1642,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no MaskinportenSchema with this id in Altinn.",
+                        "description": "The owner has no MaskinportenSchema with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1733,12 +1733,12 @@
         "/api/maskinportenschemas/{id}/policy": {
             "put": {
                 "summary": "Give a MaskinportenSchema its policy",
-                "description": "Uploads to Altinn the policy every MaskinportenSchema gets, in place of any policy the resource has. The policy lets anyone with the access package `maskinporten-scopes` use the resource's scopes and delegate them, after logging in at security level 3 or higher. A resource cannot be delegated until it has a policy, so call this after `POST /api/maskinportenschemas`. It only works on Kartverket's MaskinportenSchemas, and takes no body.",
+                "description": "Uploads to Altinn the policy every MaskinportenSchema gets, in place of any policy the resource has. The policy lets anyone with the access package `maskinporten-scopes` use the resource's scopes and delegate them, after logging in at security level 3 or higher. A resource cannot be delegated until it has a policy, so call this after `POST /api/maskinportenschemas`. It only works on the owner's MaskinportenSchemas, and takes no body.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-brukernavn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -1812,7 +1812,7 @@
                         }
                     },
                     "404": {
-                        "description": "Altinn has no MaskinportenSchema of Kartverket's with this id.",
+                        "description": "Altinn has no MaskinportenSchema of the owner's with this id.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -1903,7 +1903,7 @@
         "/api/genericaccessresources": {
             "post": {
                 "summary": "Create a GenericAccessResource",
-                "description": "Creates a resource of type `GenericAccessResource` in Altinn, owned by Kartverket, with access lists off. This API checks the fields first, and Altinn checks them again, so a resource that passes here can still be rejected. The resource has no policy yet, so no one gets access to it, and it cannot be delegated, until it gets one.",
+                "description": "Creates a resource of type `GenericAccessResource` in Altinn, in the owner's name, with access lists off. This API checks the fields first, and Altinn checks them again, so a resource that passes here can still be rejected. The resource has no policy yet, so no one gets access to it, and it cannot be delegated, until it gets one.",
                 "parameters": [
                     {
                         "name": "X-Request-ID",
@@ -1924,37 +1924,37 @@
                             "examples": {
                                 "NewGenericAccessResource": {
                                     "value": {
-                                        "resourceId": "kv-grunnbok-innsyn",
+                                        "resourceId": "acme-records-lookup",
                                         "title": {
-                                            "en": "Land Register lookup",
-                                            "nb": "Innsyn i grunnboka",
-                                            "nn": "Innsyn i grunnboka"
+                                            "en": "Records lookup",
+                                            "nb": "Oppslag i registeret",
+                                            "nn": "Oppslag i registeret"
                                         },
                                         "description": {
-                                            "en": "Access to look up registered rights in the Land Register.",
-                                            "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                            "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                            "en": "Access to look up entries in the register.",
+                                            "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                            "nn": "Tilgang til å slå opp oppføringar i registeret."
                                         },
                                         "delegable": true,
                                         "delegationDescription": {
-                                            "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                            "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                            "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                            "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                            "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                            "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                         },
-                                        "homepage": "https://www.kartverket.no",
+                                        "homepage": "https://example.com",
                                         "contactPoints": [
                                             {
-                                                "category": "Kartverket Kundesenter",
-                                                "email": "kundesenter@kartverket.no"
+                                                "category": "Customer service",
+                                                "email": "support@example.com"
                                             }
                                         ],
                                         "keywords": [
                                             {
-                                                "word": "grunnbok",
+                                                "word": "register",
                                                 "language": "nb"
                                             },
                                             {
-                                                "word": "land register",
+                                                "word": "register",
                                                 "language": "en"
                                             }
                                         ],
@@ -1993,36 +1993,36 @@
                                 "examples": {
                                     "GenericAccessResource": {
                                         "value": {
-                                            "resourceId": "kv-grunnbok-innsyn",
+                                            "resourceId": "acme-records-lookup",
                                             "title": {
-                                                "en": "Land Register lookup",
-                                                "nb": "Innsyn i grunnboka",
-                                                "nn": "Innsyn i grunnboka"
+                                                "en": "Records lookup",
+                                                "nb": "Oppslag i registeret",
+                                                "nn": "Oppslag i registeret"
                                             },
                                             "description": {
-                                                "en": "Access to look up registered rights in the Land Register.",
-                                                "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                "en": "Access to look up entries in the register.",
+                                                "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                "nn": "Tilgang til å slå opp oppføringar i registeret."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                             },
-                                            "homepage": "https://www.kartverket.no",
+                                            "homepage": "https://example.com",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "grunnbok",
+                                                    "word": "register",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "land register",
+                                                    "word": "register",
                                                     "language": "en"
                                                 }
                                             ],
@@ -2181,8 +2181,8 @@
                 }
             },
             "get": {
-                "summary": "List Kartverket's GenericAccessResources",
-                "description": "Gets Kartverket's resources of type `GenericAccessResource` from Altinn. They have no Maskinporten scopes, so this API never filters them by scope. When filtering is on, this API only returns the ones the calling app has access to: the resource must be in the app's `exact` list or start with one of its prefixes. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets. Altinn's search returns the newest version of each resource that matches, so if a resource's type or owner has changed, the list can hold an older version of it.",
+                "summary": "List the owner's GenericAccessResources",
+                "description": "Gets the owner's resources of type `GenericAccessResource` from Altinn. They have no Maskinporten scopes, so this API never filters them by scope. When filtering is on, this API only returns the ones the calling app has access to: the resource must be in the app's `exact` list or start with one of its prefixes. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets. Altinn's search returns the newest version of each resource that matches, so if a resource's type or owner has changed, the list can hold an older version of it.",
                 "parameters": [
                     {
                         "name": "X-Forwarded-Client-Cert",
@@ -2204,7 +2204,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Kartverket's GenericAccessResources, and when filtering is on, only those the calling app has access to. The list is empty if there are none.",
+                        "description": "The owner's GenericAccessResources, and when filtering is on, only those the calling app has access to. The list is empty if there are none.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -2226,36 +2226,36 @@
                                     "GenericAccessResources": {
                                         "value": [
                                             {
-                                                "resourceId": "kv-grunnbok-innsyn",
+                                                "resourceId": "acme-records-lookup",
                                                 "title": {
-                                                    "en": "Land Register lookup",
-                                                    "nb": "Innsyn i grunnboka",
-                                                    "nn": "Innsyn i grunnboka"
+                                                    "en": "Records lookup",
+                                                    "nb": "Oppslag i registeret",
+                                                    "nn": "Oppslag i registeret"
                                                 },
                                                 "description": {
-                                                    "en": "Access to look up registered rights in the Land Register.",
-                                                    "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                    "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                    "en": "Access to look up entries in the register.",
+                                                    "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                    "nn": "Tilgang til å slå opp oppføringar i registeret."
                                                 },
                                                 "delegationDescription": {
-                                                    "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                    "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                    "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                    "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                    "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                    "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                                 },
-                                                "homepage": "https://www.kartverket.no",
+                                                "homepage": "https://example.com",
                                                 "contactPoints": [
                                                     {
-                                                        "category": "Kartverket Kundesenter",
-                                                        "email": "kundesenter@kartverket.no"
+                                                        "category": "Customer service",
+                                                        "email": "support@example.com"
                                                     }
                                                 ],
                                                 "keywords": [
                                                     {
-                                                        "word": "grunnbok",
+                                                        "word": "register",
                                                         "language": "nb"
                                                     },
                                                     {
-                                                        "word": "land register",
+                                                        "word": "register",
                                                         "language": "en"
                                                     }
                                                 ],
@@ -2376,12 +2376,12 @@
         "/api/genericaccessresources/{id}": {
             "put": {
                 "summary": "Change a GenericAccessResource",
-                "description": "Replaces the GenericAccessResource with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner and the access lists, is kept as it is, and so are `status`, `delegable` and `visible`. Only Kartverket's resources of type `GenericAccessResource` can be changed: any other resource gives `404`, as if it did not exist.",
+                "description": "Replaces the GenericAccessResource with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner and the access lists, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type `GenericAccessResource` can be changed: any other resource gives `404`, as if it did not exist.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -2408,34 +2408,34 @@
                                 "GenericAccessResource": {
                                     "value": {
                                         "title": {
-                                            "en": "Land Register lookup",
-                                            "nb": "Innsyn i grunnboka",
-                                            "nn": "Innsyn i grunnboka"
+                                            "en": "Records lookup",
+                                            "nb": "Oppslag i registeret",
+                                            "nn": "Oppslag i registeret"
                                         },
                                         "description": {
-                                            "en": "Access to look up registered rights in the Land Register.",
-                                            "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                            "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                            "en": "Access to look up entries in the register.",
+                                            "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                            "nn": "Tilgang til å slå opp oppføringar i registeret."
                                         },
                                         "delegationDescription": {
-                                            "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                            "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                            "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                            "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                            "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                            "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                         },
-                                        "homepage": "https://www.kartverket.no",
+                                        "homepage": "https://example.com",
                                         "contactPoints": [
                                             {
-                                                "category": "Kartverket Kundesenter",
-                                                "email": "kundesenter@kartverket.no"
+                                                "category": "Customer service",
+                                                "email": "support@example.com"
                                             }
                                         ],
                                         "keywords": [
                                             {
-                                                "word": "grunnbok",
+                                                "word": "register",
                                                 "language": "nb"
                                             },
                                             {
-                                                "word": "land register",
+                                                "word": "register",
                                                 "language": "en"
                                             }
                                         ]
@@ -2466,36 +2466,36 @@
                                 "examples": {
                                     "GenericAccessResource": {
                                         "value": {
-                                            "resourceId": "kv-grunnbok-innsyn",
+                                            "resourceId": "acme-records-lookup",
                                             "title": {
-                                                "en": "Land Register lookup",
-                                                "nb": "Innsyn i grunnboka",
-                                                "nn": "Innsyn i grunnboka"
+                                                "en": "Records lookup",
+                                                "nb": "Oppslag i registeret",
+                                                "nn": "Oppslag i registeret"
                                             },
                                             "description": {
-                                                "en": "Access to look up registered rights in the Land Register.",
-                                                "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                "en": "Access to look up entries in the register.",
+                                                "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                "nn": "Tilgang til å slå opp oppføringar i registeret."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                             },
-                                            "homepage": "https://www.kartverket.no",
+                                            "homepage": "https://example.com",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "grunnbok",
+                                                    "word": "register",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "land register",
+                                                    "word": "register",
                                                     "language": "en"
                                                 }
                                             ],
@@ -2580,7 +2580,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no GenericAccessResource with this id in Altinn.",
+                        "description": "The owner has no GenericAccessResource with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -2669,12 +2669,12 @@
             },
             "get": {
                 "summary": "Get a GenericAccessResource",
-                "description": "Gets the resource with this id from Altinn. Only Kartverket's resources of type `GenericAccessResource` are found: any other resource gives `404`, as if it did not exist.",
+                "description": "Gets the resource with this id from Altinn. Only the owner's resources of type `GenericAccessResource` are found: any other resource gives `404`, as if it did not exist.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -2711,36 +2711,36 @@
                                 "examples": {
                                     "GenericAccessResource": {
                                         "value": {
-                                            "resourceId": "kv-grunnbok-innsyn",
+                                            "resourceId": "acme-records-lookup",
                                             "title": {
-                                                "en": "Land Register lookup",
-                                                "nb": "Innsyn i grunnboka",
-                                                "nn": "Innsyn i grunnboka"
+                                                "en": "Records lookup",
+                                                "nb": "Oppslag i registeret",
+                                                "nn": "Oppslag i registeret"
                                             },
                                             "description": {
-                                                "en": "Access to look up registered rights in the Land Register.",
-                                                "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                "en": "Access to look up entries in the register.",
+                                                "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                "nn": "Tilgang til å slå opp oppføringar i registeret."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                             },
-                                            "homepage": "https://www.kartverket.no",
+                                            "homepage": "https://example.com",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "grunnbok",
+                                                    "word": "register",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "land register",
+                                                    "word": "register",
                                                     "language": "en"
                                                 }
                                             ],
@@ -2790,7 +2790,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no GenericAccessResource with this id in Altinn.",
+                        "description": "The owner has no GenericAccessResource with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -2881,12 +2881,12 @@
         "/api/genericaccessresources/{id}/withdraw": {
             "put": {
                 "summary": "Withdraw a GenericAccessResource",
-                "description": "Altinn does not let a resource be deleted in production, so this makes it neither `delegable` nor `visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. It only works on Kartverket's GenericAccessResources.",
+                "description": "Altinn does not let a resource be deleted in production, so this makes it neither `delegable` nor `visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. It only works on the owner's GenericAccessResources.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -2923,36 +2923,36 @@
                                 "examples": {
                                     "GenericAccessResource": {
                                         "value": {
-                                            "resourceId": "kv-grunnbok-innsyn",
+                                            "resourceId": "acme-records-lookup",
                                             "title": {
-                                                "en": "Land Register lookup",
-                                                "nb": "Innsyn i grunnboka",
-                                                "nn": "Innsyn i grunnboka"
+                                                "en": "Records lookup",
+                                                "nb": "Oppslag i registeret",
+                                                "nn": "Oppslag i registeret"
                                             },
                                             "description": {
-                                                "en": "Access to look up registered rights in the Land Register.",
-                                                "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                "en": "Access to look up entries in the register.",
+                                                "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                "nn": "Tilgang til å slå opp oppføringar i registeret."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                             },
-                                            "homepage": "https://www.kartverket.no",
+                                            "homepage": "https://example.com",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "grunnbok",
+                                                    "word": "register",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "land register",
+                                                    "word": "register",
                                                     "language": "en"
                                                 }
                                             ],
@@ -3010,7 +3010,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no GenericAccessResource with this id in Altinn.",
+                        "description": "The owner has no GenericAccessResource with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -3101,12 +3101,12 @@
         "/api/genericaccessresources/{id}/restore": {
             "put": {
                 "summary": "Restore a withdrawn GenericAccessResource",
-                "description": "Undoes a withdrawal: makes the GenericAccessResource `visible` again, `delegable` as given, and sets its `status` to `Completed`, since Altinn keeps no record of the status it had before. The rest is kept as it is. A GenericAccessResource that is not withdrawn gives `409`, and is not changed. It only works on Kartverket's GenericAccessResources.",
+                "description": "Undoes a withdrawal: makes the GenericAccessResource `visible` again, `delegable` as given, and sets its `status` to `Completed`, since Altinn keeps no record of the status it had before. The rest is kept as it is. A GenericAccessResource that is not withdrawn gives `409`, and is not changed. It only works on the owner's GenericAccessResources.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -3160,36 +3160,36 @@
                                 "examples": {
                                     "GenericAccessResource": {
                                         "value": {
-                                            "resourceId": "kv-grunnbok-innsyn",
+                                            "resourceId": "acme-records-lookup",
                                             "title": {
-                                                "en": "Land Register lookup",
-                                                "nb": "Innsyn i grunnboka",
-                                                "nn": "Innsyn i grunnboka"
+                                                "en": "Records lookup",
+                                                "nb": "Oppslag i registeret",
+                                                "nn": "Oppslag i registeret"
                                             },
                                             "description": {
-                                                "en": "Access to look up registered rights in the Land Register.",
-                                                "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                "en": "Access to look up entries in the register.",
+                                                "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                "nn": "Tilgang til å slå opp oppføringar i registeret."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                             },
-                                            "homepage": "https://www.kartverket.no",
+                                            "homepage": "https://example.com",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "grunnbok",
+                                                    "word": "register",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "land register",
+                                                    "word": "register",
                                                     "language": "en"
                                                 }
                                             ],
@@ -3261,7 +3261,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no GenericAccessResource with this id in Altinn.",
+                        "description": "The owner has no GenericAccessResource with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -3381,12 +3381,12 @@
         "/api/genericaccessresources/{id}/accesslistmode": {
             "put": {
                 "summary": "Turn access lists on or off for a GenericAccessResource",
-                "description": "Turns access lists on or off for the resource, and keeps the rest of it as it is in Altinn. While they are `Enabled`, Altinn gives access only to organisations on one of the resource's connected access lists, and never to a person on their own behalf. With no list connected, no one gets access, and this API does not check for one. It only works on Kartverket's GenericAccessResources.",
+                "description": "Turns access lists on or off for the resource, and keeps the rest of it as it is in Altinn. While they are `Enabled`, Altinn gives access only to organisations on one of the resource's connected access lists, and never to a person on their own behalf. With no list connected, no one gets access, and this API does not check for one. It only works on the owner's GenericAccessResources.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -3440,36 +3440,36 @@
                                 "examples": {
                                     "GenericAccessResource": {
                                         "value": {
-                                            "resourceId": "kv-grunnbok-innsyn",
+                                            "resourceId": "acme-records-lookup",
                                             "title": {
-                                                "en": "Land Register lookup",
-                                                "nb": "Innsyn i grunnboka",
-                                                "nn": "Innsyn i grunnboka"
+                                                "en": "Records lookup",
+                                                "nb": "Oppslag i registeret",
+                                                "nn": "Oppslag i registeret"
                                             },
                                             "description": {
-                                                "en": "Access to look up registered rights in the Land Register.",
-                                                "nb": "Tilgang til å slå opp tinglyste rettigheter i grunnboka.",
-                                                "nn": "Tilgang til å slå opp tinglyste rettar i grunnboka."
+                                                "en": "Access to look up entries in the register.",
+                                                "nb": "Tilgang til å slå opp oppføringer i registeret.",
+                                                "nn": "Tilgang til å slå opp oppføringar i registeret."
                                             },
                                             "delegationDescription": {
-                                                "en": "Allows a system provider to look up the Land Register on behalf of your organisation.",
-                                                "nb": "Gir en systemleverandør rett til å slå opp i grunnboka på vegne av virksomheten din.",
-                                                "nn": "Gir ein systemleverandør rett til å slå opp i grunnboka på vegner av verksemda di."
+                                                "en": "Allows a system provider to look up the register on behalf of your organisation.",
+                                                "nb": "Gir en systemleverandør rett til å slå opp i registeret på vegne av virksomheten din.",
+                                                "nn": "Gir ein systemleverandør rett til å slå opp i registeret på vegner av verksemda di."
                                             },
-                                            "homepage": "https://www.kartverket.no",
+                                            "homepage": "https://example.com",
                                             "contactPoints": [
                                                 {
-                                                    "category": "Kartverket Kundesenter",
-                                                    "email": "kundesenter@kartverket.no"
+                                                    "category": "Customer service",
+                                                    "email": "support@example.com"
                                                 }
                                             ],
                                             "keywords": [
                                                 {
-                                                    "word": "grunnbok",
+                                                    "word": "register",
                                                     "language": "nb"
                                                 },
                                                 {
-                                                    "word": "land register",
+                                                    "word": "register",
                                                     "language": "en"
                                                 }
                                             ],
@@ -3533,7 +3533,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no GenericAccessResource with this id in Altinn.",
+                        "description": "The owner has no GenericAccessResource with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -3624,12 +3624,12 @@
         "/api/genericaccessresources/{id}/policy": {
             "put": {
                 "summary": "Set or replace the policy of a GenericAccessResource",
-                "description": "Uploads the policy in the body to Altinn, in place of any policy the resource has, so it both sets and changes a policy. To change one, get it with `GET /api/genericaccessresources/{id}/policy`, change it and put all of it back, since rules left out are removed. A resource cannot be delegated or used until it has a policy, so call this after `POST /api/genericaccessresources`. It only works on Kartverket's GenericAccessResources.",
+                "description": "Uploads the policy in the body to Altinn, in place of any policy the resource has, so it both sets and changes a policy. To change one, get it with `GET /api/genericaccessresources/{id}/policy`, change it and put all of it back, since rules left out are removed. A resource cannot be delegated or used until it has a policy, so call this after `POST /api/genericaccessresources`. It only works on the owner's GenericAccessResources.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -3683,7 +3683,7 @@
                                                 ],
                                                 "subResources": [
                                                     {
-                                                        "urn:kv:geonorge": "dataset"
+                                                        "urn:acme:dataset": "forecasts"
                                                     }
                                                 ]
                                             }
@@ -3765,7 +3765,7 @@
                         }
                     },
                     "404": {
-                        "description": "Altinn has no GenericAccessResource of Kartverket's with this id.",
+                        "description": "Altinn has no GenericAccessResource of the owner's with this id.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -3854,12 +3854,12 @@
             },
             "get": {
                 "summary": "Get the policy of a GenericAccessResource",
-                "description": "Gets the resource's policy from Altinn, in the same form as `PUT /api/genericaccessresources/{id}/policy` takes it. It only works on Kartverket's GenericAccessResources.",
+                "description": "Gets the resource's policy from Altinn, in the same form as `PUT /api/genericaccessresources/{id}/policy` takes it. It only works on the owner's GenericAccessResources.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-grunnbok-innsyn`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-records-lookup`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -3924,7 +3924,7 @@
                                                     ],
                                                     "subResources": [
                                                         {
-                                                            "urn:kv:geonorge": "dataset"
+                                                            "urn:acme:dataset": "forecasts"
                                                         }
                                                     ]
                                                 }
@@ -3971,7 +3971,7 @@
                         }
                     },
                     "404": {
-                        "description": "Altinn has no GenericAccessResource of Kartverket's with this id, or the resource has no policy yet. A new resource has none until it is given one.",
+                        "description": "Altinn has no GenericAccessResource of the owner's with this id, or the resource has no policy yet. A new resource has none until it is given one.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -4069,7 +4069,7 @@
         "/api/accesslists": {
             "post": {
                 "summary": "Create an access list",
-                "description": "Creates an access list in Altinn, owned by Kartverket, with no members and connected to no resource. This API checks the id and the name first, and Altinn checks the list again.",
+                "description": "Creates an access list in Altinn, in the owner's name, with no members and connected to no resource. This API checks the id and the name first, and Altinn checks the list again.",
                 "parameters": [
                     {
                         "name": "X-Request-ID",
@@ -4090,9 +4090,9 @@
                             "examples": {
                                 "NewAccessList": {
                                     "value": {
-                                        "accessListId": "kv-matrikkel-kunder",
-                                        "name": "Matrikkel customers",
-                                        "description": "Organisations with an agreement to use the Matrikkel API."
+                                        "accessListId": "acme-weather-customers",
+                                        "name": "Weather API customers",
+                                        "description": "Organisations with an agreement to use the Weather API."
                                     }
                                 }
                             }
@@ -4127,10 +4127,10 @@
                                 "examples": {
                                     "AccessList": {
                                         "value": {
-                                            "accessListId": "kv-matrikkel-kunder",
-                                            "urn": "urn:altinn:access-list:kv:kv-matrikkel-kunder",
-                                            "name": "Matrikkel customers",
-                                            "description": "Organisations with an agreement to use the Matrikkel API.",
+                                            "accessListId": "acme-weather-customers",
+                                            "urn": "urn:altinn:access-list:acme:acme-weather-customers",
+                                            "name": "Weather API customers",
+                                            "description": "Organisations with an agreement to use the Weather API.",
                                             "createdAt": "2026-11-20T10:15:30.123456+00:00",
                                             "updatedAt": "2026-11-21T08:00:00.000000+00:00"
                                         }
@@ -4188,7 +4188,7 @@
                         }
                     },
                     "409": {
-                        "description": "Kartverket already has an access list with this id in Altinn.",
+                        "description": "The owner already has an access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -4276,13 +4276,13 @@
                 }
             },
             "get": {
-                "summary": "List Kartverket's access lists",
-                "description": "Gets Kartverket's access lists from Altinn, from every page Altinn gives, or with `resource`, only the lists connected to that resource. When filtering is on, this API only returns the lists whose id is one of the calling app's `exact` resource ids or starts with one of its prefixes for resources. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets.",
+                "summary": "List the owner's access lists",
+                "description": "Gets the owner's access lists from Altinn, from every page Altinn gives, or with `resource`, only the lists connected to that resource. When filtering is on, this API only returns the lists whose id is one of the calling app's `exact` resource ids or starts with one of its prefixes for resources. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets.",
                 "parameters": [
                     {
                         "name": "resource",
                         "in": "query",
-                        "description": "Only the lists connected to this resource, for example `kv-geonorge`. It is a resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`. Send one resource, at most once.",
+                        "description": "Only the lists connected to this resource, for example `acme-records-lookup`. It is a resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`. Send one resource, at most once.",
                         "schema": {
                             "type": "string",
                             "pattern": "^[a-z0-9_-]{4,}$"
@@ -4308,7 +4308,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Kartverket's access lists, only those connected to `resource` when it is sent, and when filtering is on, only those the calling app has access to. The list is empty if there are none.",
+                        "description": "The owner's access lists, only those connected to `resource` when it is sent, and when filtering is on, only those the calling app has access to. The list is empty if there are none.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -4330,10 +4330,10 @@
                                     "AccessLists": {
                                         "value": [
                                             {
-                                                "accessListId": "kv-matrikkel-kunder",
-                                                "urn": "urn:altinn:access-list:kv:kv-matrikkel-kunder",
-                                                "name": "Matrikkel customers",
-                                                "description": "Organisations with an agreement to use the Matrikkel API.",
+                                                "accessListId": "acme-weather-customers",
+                                                "urn": "urn:altinn:access-list:acme:acme-weather-customers",
+                                                "name": "Weather API customers",
+                                                "description": "Organisations with an agreement to use the Weather API.",
                                                 "createdAt": "2026-11-20T10:15:30.123456+00:00",
                                                 "updatedAt": "2026-11-21T08:00:00.000000+00:00"
                                             }
@@ -4463,12 +4463,12 @@
         "/api/accesslists/{id}": {
             "put": {
                 "summary": "Change an access list",
-                "description": "Replaces the name and description of Kartverket's access list with this id in Altinn. Send both: a description that is left out is emptied. The list's members and the resources it is connected to are kept as they are. A list that does not exist gives `404`, and is not created.",
+                "description": "Replaces the name and description of the owner's access list with this id in Altinn. Send both: a description that is left out is emptied. The list's members and the resources it is connected to are kept as they are. A list that does not exist gives `404`, and is not created.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`.",
+                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -4494,8 +4494,8 @@
                             "examples": {
                                 "AccessList": {
                                     "value": {
-                                        "name": "Matrikkel customers",
-                                        "description": "Organisations with an agreement to use the Matrikkel API."
+                                        "name": "Weather API customers",
+                                        "description": "Organisations with an agreement to use the Weather API."
                                     }
                                 }
                             }
@@ -4523,10 +4523,10 @@
                                 "examples": {
                                     "AccessList": {
                                         "value": {
-                                            "accessListId": "kv-matrikkel-kunder",
-                                            "urn": "urn:altinn:access-list:kv:kv-matrikkel-kunder",
-                                            "name": "Matrikkel customers",
-                                            "description": "Organisations with an agreement to use the Matrikkel API.",
+                                            "accessListId": "acme-weather-customers",
+                                            "urn": "urn:altinn:access-list:acme:acme-weather-customers",
+                                            "name": "Weather API customers",
+                                            "description": "Organisations with an agreement to use the Weather API.",
                                             "createdAt": "2026-11-20T10:15:30.123456+00:00",
                                             "updatedAt": "2026-11-21T08:00:00.000000+00:00"
                                         }
@@ -4593,7 +4593,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -4682,12 +4682,12 @@
             },
             "delete": {
                 "summary": "Delete an access list",
-                "description": "Deletes Kartverket's access list with this id from Altinn.",
+                "description": "Deletes the owner's access list with this id from Altinn.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`.",
+                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -4724,10 +4724,10 @@
                                 "examples": {
                                     "AccessList": {
                                         "value": {
-                                            "accessListId": "kv-matrikkel-kunder",
-                                            "urn": "urn:altinn:access-list:kv:kv-matrikkel-kunder",
-                                            "name": "Matrikkel customers",
-                                            "description": "Organisations with an agreement to use the Matrikkel API.",
+                                            "accessListId": "acme-weather-customers",
+                                            "urn": "urn:altinn:access-list:acme:acme-weather-customers",
+                                            "name": "Weather API customers",
+                                            "description": "Organisations with an agreement to use the Weather API.",
                                             "createdAt": "2026-11-20T10:15:30.123456+00:00",
                                             "updatedAt": "2026-11-21T08:00:00.000000+00:00"
                                         }
@@ -4772,7 +4772,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -4861,12 +4861,12 @@
             },
             "get": {
                 "summary": "Get an access list",
-                "description": "Gets Kartverket's access list with this id from Altinn.",
+                "description": "Gets the owner's access list with this id from Altinn.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included.",
+                        "description": "The list's id, for example `acme-weather-customers`. Altinn matches it exactly, case included.",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -4902,10 +4902,10 @@
                                 "examples": {
                                     "AccessList": {
                                         "value": {
-                                            "accessListId": "kv-matrikkel-kunder",
-                                            "urn": "urn:altinn:access-list:kv:kv-matrikkel-kunder",
-                                            "name": "Matrikkel customers",
-                                            "description": "Organisations with an agreement to use the Matrikkel API.",
+                                            "accessListId": "acme-weather-customers",
+                                            "urn": "urn:altinn:access-list:acme:acme-weather-customers",
+                                            "name": "Weather API customers",
+                                            "description": "Organisations with an agreement to use the Weather API.",
                                             "createdAt": "2026-11-20T10:15:30.123456+00:00",
                                             "updatedAt": "2026-11-21T08:00:00.000000+00:00"
                                         }
@@ -4915,7 +4915,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -5006,12 +5006,12 @@
         "/api/accesslists/{id}/members": {
             "get": {
                 "summary": "List the members of an access list",
-                "description": "Gets one page of up to 100 members of Kartverket's access list with this id from Altinn. Send `nextPageToken` from one page as `pageToken` to get the next.",
+                "description": "Gets one page of up to 100 members of the owner's access list with this id from Altinn. Send `nextPageToken` from one page as `pageToken` to get the next.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included.",
+                        "description": "The list's id, for example `acme-weather-customers`. Altinn matches it exactly, case included.",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -5104,7 +5104,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -5195,12 +5195,12 @@
         "/api/accesslists/{id}/members/{organisationNumber}": {
             "put": {
                 "summary": "Add an organisation to an access list",
-                "description": "Adds the organisation to Kartverket's access list with this id in Altinn. An organisation that is already on the list gives the same answer.",
+                "description": "Adds the organisation to the owner's access list with this id in Altinn. An organisation that is already on the list gives the same answer.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`.",
+                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -5298,7 +5298,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -5387,12 +5387,12 @@
             },
             "delete": {
                 "summary": "Remove an organisation from an access list",
-                "description": "Removes the organisation from Kartverket's access list with this id in Altinn. An organisation that is not on the list gives the same answer.",
+                "description": "Removes the organisation from the owner's access list with this id in Altinn. An organisation that is not on the list gives the same answer.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`.",
+                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -5490,7 +5490,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -5581,12 +5581,12 @@
         "/api/accesslists/{id}/resources": {
             "get": {
                 "summary": "List the resources an access list is connected to",
-                "description": "Gets the resources Kartverket's access list with this id is connected to, from every page Altinn gives, with the actions each connection is for. When filtering is on, this API only returns the connections to resources the calling app has access to, by the resource's id. Unlike the lists of resources, it does not check the resources' scopes. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets.",
+                "description": "Gets the resources the owner's access list with this id is connected to, from every page Altinn gives, with the actions each connection is for. When filtering is on, this API only returns the connections to resources the calling app has access to, by the resource's id. Unlike the lists of resources, it does not check the resources' scopes. This API reads which app is calling from the `X-Forwarded-Client-Cert` header, which Istio usually sets.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id, for example `kv-matrikkel-kunder`. Altinn matches it exactly, case included.",
+                        "description": "The list's id, for example `acme-weather-customers`. Altinn matches it exactly, case included.",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -5634,7 +5634,7 @@
                                     "AccessListConnections": {
                                         "value": [
                                             {
-                                                "resourceId": "kv-matrikkel-api",
+                                                "resourceId": "acme-weather-api",
                                                 "actions": [
                                                     "read"
                                                 ],
@@ -5683,7 +5683,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn.",
+                        "description": "The owner has no access list with this id in Altinn.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -5782,12 +5782,12 @@
         "/api/accesslists/{id}/resources/{resourceId}": {
             "put": {
                 "summary": "Connect an access list to a resource",
-                "description": "Connects Kartverket's access list with this id to Kartverket's resource, a MaskinportenSchema or a GenericAccessResource, for the actions sent, or for every action when none are sent. A connection that is there already gets the actions sent in place of its own. The connection only counts when the resource's access list mode is `Enabled`.",
+                "description": "Connects the owner's access list with this id to a resource of the owner's, a MaskinportenSchema or a GenericAccessResource, for the actions sent, or for every action when none are sent. A connection that is there already gets the actions sent in place of its own. The connection only counts when the resource's access list mode is `Enabled`.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`.",
+                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -5797,7 +5797,7 @@
                     {
                         "name": "resourceId",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-api`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -5856,7 +5856,7 @@
                                 "examples": {
                                     "AccessListConnection": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-api",
+                                            "resourceId": "acme-weather-api",
                                             "actions": [
                                                 "read"
                                             ],
@@ -5926,7 +5926,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id, or no resource with this id, in Altinn. A resource of another organisation's counts as none.",
+                        "description": "The owner has no access list with this id, or no resource with this id, in Altinn. A resource of another organisation's counts as none.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -6015,12 +6015,12 @@
             },
             "delete": {
                 "summary": "Disconnect an access list from a resource",
-                "description": "Removes the connection between Kartverket's access list with this id and the resource.",
+                "description": "Removes the connection between the owner's access list with this id and the resource.",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
-                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-kunder`.",
+                        "description": "The list's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-customers`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -6030,7 +6030,7 @@
                     {
                         "name": "resourceId",
                         "in": "path",
-                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `kv-matrikkel-api`.",
+                        "description": "The resource's id: 4 or more of `a-z`, `0-9`, `_` and `-`, for example `acme-weather-api`.",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -6067,7 +6067,7 @@
                                 "examples": {
                                     "AccessListConnection": {
                                         "value": {
-                                            "resourceId": "kv-matrikkel-api",
+                                            "resourceId": "acme-weather-api",
                                             "actions": [
                                                 "read"
                                             ],
@@ -6129,7 +6129,7 @@
                         }
                     },
                     "404": {
-                        "description": "Kartverket has no access list with this id in Altinn, or it is not connected to the resource.",
+                        "description": "The owner has no access list with this id in Altinn, or it is not connected to the resource.",
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
@@ -6590,7 +6590,7 @@
             "NewMaskinportenSchema": {
                 "type": "object",
                 "title": "NewMaskinportenSchema",
-                "description": "A new resource of type `MaskinportenSchema` for Altinn. This API makes Kartverket its owner, and sets `delegable` and `visible` to `true`. `title`, `description` and `delegationDescription` must each have `en`, `nb` and `nn`.",
+                "description": "A new resource of type `MaskinportenSchema` for Altinn. This API makes the owner its competent authority, and sets `delegable` and `visible` to `true`. `title`, `description` and `delegationDescription` must each have `en`, `nb` and `nn`.",
                 "required": [
                     "resourceId",
                     "scopes",
@@ -6605,7 +6605,7 @@
                     },
                     "scopes": {
                         "type": "array",
-                        "description": "The Maskinporten scopes the resource is for, at least one. A scope must not be blank or contain whitespace. Altinn may refuse scopes that do not start with Kartverket's prefix, `kartverk:`.",
+                        "description": "The Maskinporten scopes the resource is for, at least one. A scope must not be blank or contain whitespace. Altinn may refuse scopes that do not start with one of the owner's prefixes in Maskinporten.",
                         "items": {
                             "type": "string"
                         },
@@ -6713,7 +6713,7 @@
                     },
                     "scopes": {
                         "type": "array",
-                        "description": "Required. The Maskinporten scopes the resource is for, at least one. A scope must not be blank or contain whitespace. Altinn only accepts Kartverket's scopes.",
+                        "description": "Required. The Maskinporten scopes the resource is for, at least one. A scope must not be blank or contain whitespace. Altinn only accepts scopes with one of the owner's prefixes in Maskinporten.",
                         "items": {
                             "type": "string"
                         },
@@ -6848,7 +6848,7 @@
             "NewGenericAccessResource": {
                 "type": "object",
                 "title": "NewGenericAccessResource",
-                "description": "A new resource of type `GenericAccessResource` for Altinn. This API makes Kartverket its owner, sets `visible` to `true` and turns access lists off. `title` and `description` must each have `en`, `nb` and `nn`.",
+                "description": "A new resource of type `GenericAccessResource` for Altinn. This API makes the owner its competent authority, sets `visible` to `true` and turns access lists off. `title` and `description` must each have `en`, `nb` and `nn`.",
                 "required": [
                     "resourceId",
                     "title",
@@ -6997,7 +6997,7 @@
                     },
                     "subjects": {
                         "type": "array",
-                        "description": "At least one group. Who the rule is for, as groups of URNs: an access package like `urn:altinn:accesspackage:eksplisitt`, a role like `urn:altinn:rolecode:dagl`, an access list as `urn:altinn:access-list:{owner}:{list}` (a PUT takes only Kartverket's, `kv`), or any other subject Altinn knows. A user the rule is for has every subject in one of the groups, so `[[\"A\", \"B\"], [\"C\"]]` is for users with both A and B, and for users with C.",
+                        "description": "At least one group. Who the rule is for, as groups of URNs: an access package like `urn:altinn:accesspackage:eksplisitt`, a role like `urn:altinn:rolecode:dagl`, an access list as `urn:altinn:access-list:{owner}:{list}` (a PUT takes only the owner's), or any other subject Altinn knows. A user the rule is for has every subject in one of the groups, so `[[\"A\", \"B\"], [\"C\"]]` is for users with both A and B, and for users with C.",
                         "items": {
                             "type": "array",
                             "items": {
@@ -7016,7 +7016,7 @@
                     },
                     "subResources": {
                         "type": "array",
-                        "description": "The parts of the resource the rule covers, each as attribute ids and values, like `{\"urn:kv:geonorge\": \"dataset\"}`, but not `urn:altinn:resource`, which the rule has already. Left out, the rule covers the whole resource.",
+                        "description": "The parts of the resource the rule covers, each as attribute ids and values, like `{\"urn:acme:dataset\": \"forecasts\"}`, but not `urn:altinn:resource`, which the rule has already. Left out, the rule covers the whole resource.",
                         "items": {
                             "type": "object",
                             "additionalProperties": {
@@ -7058,7 +7058,7 @@
             "AccessList": {
                 "type": "object",
                 "title": "AccessList",
-                "description": "One of Kartverket's access lists in Altinn, with the values Altinn has. A field Altinn has no value for is left out. Connected to a resource, the list decides which organisations get access to it.",
+                "description": "One of the owner's access lists in Altinn, with the values Altinn has. A field Altinn has no value for is left out. Connected to a resource, the list decides which organisations get access to it.",
                 "required": [
                     "accessListId"
                 ],
@@ -7069,7 +7069,7 @@
                     },
                     "urn": {
                         "type": "string",
-                        "description": "The list as a subject in a policy, like `urn:altinn:access-list:kv:{accessListId}`."
+                        "description": "The list as a subject in a policy, like `urn:altinn:access-list:{orgCode}:{accessListId}`."
                     },
                     "name": {
                         "type": "string",
@@ -7092,7 +7092,7 @@
             "NewAccessList": {
                 "type": "object",
                 "title": "NewAccessList",
-                "description": "A new access list for Kartverket in Altinn.",
+                "description": "A new access list for the owner in Altinn.",
                 "required": [
                     "accessListId",
                     "name"
@@ -7100,7 +7100,7 @@
                 "properties": {
                     "accessListId": {
                         "type": "string",
-                        "description": "The list's id in Altinn: 4 or more of `a-z`, `0-9`, `_` and `-`. It must not be taken by another of Kartverket's lists, and it cannot be changed later."
+                        "description": "The list's id in Altinn: 4 or more of `a-z`, `0-9`, `_` and `-`. It must not be taken by another of the owner's lists, and it cannot be changed later."
                     },
                     "name": {
                         "type": "string",
@@ -7137,7 +7137,7 @@
             "AccessListMember": {
                 "type": "object",
                 "title": "AccessListMember",
-                "description": "A member of one of Kartverket's access lists in Altinn.",
+                "description": "A member of one of the owner's access lists in Altinn.",
                 "required": [
                     "addedAt"
                 ],
@@ -7155,7 +7155,7 @@
             "AccessListMemberPage": {
                 "type": "object",
                 "title": "AccessListMemberPage",
-                "description": "One page of the members of one of Kartverket's access lists in Altinn.",
+                "description": "One page of the members of one of the owner's access lists in Altinn.",
                 "required": [
                     "members"
                 ],
@@ -7176,7 +7176,7 @@
             "AccessListConnection": {
                 "type": "object",
                 "title": "AccessListConnection",
-                "description": "A connection between one of Kartverket's access lists and a resource. When the resource's access list mode is `Enabled`, only the organisations on a connected list get access to it, for the actions given.",
+                "description": "A connection between one of the owner's access lists and a resource. When the resource's access list mode is `Enabled`, only the organisations on a connected list get access to it, for the actions given.",
                 "required": [
                     "resourceId",
                     "actions",

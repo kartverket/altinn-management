@@ -72,7 +72,7 @@ class ListGenericAccessResourcesTest {
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
         val expected = GenericAccessResource(
-            resourceId = "kv-matrikkel-brukernavn",
+            resourceId = "acme-matrikkel-brukernavn",
             title = MultilingualText(en = "Cadastre API", nb = "Matrikkel API", nn = "Matrikkel API"),
             description = MultilingualText(
                 en = "Machine-to-machine access to the Cadastre.",
@@ -84,9 +84,9 @@ class ListGenericAccessResourcesTest {
                 nb = "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
                 nn = "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di.",
             ),
-            homepage = "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+            homepage = "https://example.com/matrikkel",
             contactPoints = listOf(
-                ContactPoint(category = "Kartverket Kundesenter", email = "kundesenter@kartverket.no", telephone = "", contactPage = ""),
+                ContactPoint(category = "Customer service", email = "support@example.com", telephone = "", contactPage = ""),
             ),
             keywords = listOf(Keyword(word = "matrikkel", language = "nb"), Keyword(word = "cadastre", language = "en")),
             status = "Completed",
@@ -99,13 +99,13 @@ class ListGenericAccessResourcesTest {
     }
 
     @Test
-    fun `asks Altinn's search for Kartverket's GenericAccessResources, with a GET and without a token`() = testServer(altinn()) {
+    fun `asks Altinn's search for Acme's GenericAccessResources, with a GET and without a token`() = testServer(altinn()) {
         client.get("/api/genericaccessresources")
 
         val request = sentToAltinn.single()
         assertEquals(HttpMethod.GET, request.method)
         assertEquals(
-            "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/search?organizationId=971040238&resourceType=GenericAccessResource",
+            "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/search?organizationId=999999999&resourceType=GenericAccessResource",
             request.url.toString(),
         )
         assertEquals(mapOf("Accept" to "application/json"), request.headers)
@@ -126,7 +126,7 @@ class ListGenericAccessResourcesTest {
                 resource("res-exact"),
                 resource("res-prefix-demo"),
                 resource("res-exact-2"),
-                resource("kv-matrikkel-brukernavn"),
+                resource("acme-matrikkel-brukernavn"),
             ).joinToString(prefix = "[", postfix = "]"),
         ),
         filtering = filteringAllowing(

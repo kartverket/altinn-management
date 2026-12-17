@@ -39,7 +39,7 @@ class WithdrawMaskinportenSchemaTest {
         }
     }
 
-    private suspend fun ApplicationTestBuilder.withdraw(id: String = "kv-matrikkel-brukernavn") =
+    private suspend fun ApplicationTestBuilder.withdraw(id: String = "acme-matrikkel-brukernavn") =
         client.put("/api/maskinportenschemas/$id/withdraw")
 
     private val puts get() = sent.filter { it.method == HttpMethod.PUT }
@@ -63,7 +63,7 @@ class WithdrawMaskinportenSchemaTest {
         assertEquals("Withdrawn", schema.status)
         assertEquals(false, schema.delegable)
         assertEquals(false, schema.visible)
-        assertEquals(listOf("kartverk:matrikkel:brukernavn"), schema.scopes)
+        assertEquals(listOf("acme:matrikkel:brukernavn"), schema.scopes)
     }
 
     @Test
@@ -83,7 +83,7 @@ class WithdrawMaskinportenSchemaTest {
 
     @Test
     fun `gives 400 for an id Altinn would not accept, without asking Altinn`() = testServer(altinn()) {
-        withdraw("Kv-matrikkel").assertProblem(
+        withdraw("Acme-matrikkel").assertProblem(
             ErrorResponse.of(
                 ProblemType.VALIDATION_ERROR,
                 HttpStatusCode.BadRequest,

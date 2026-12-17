@@ -34,22 +34,22 @@ import no.kartverket.altinnmanagement.restserver.validationError
 import no.kartverket.altinnmanagement.restserver.withRequiredNotNull
 
 private val exampleMaskinportenSchema = MaskinportenSchema(
-    resourceId = "kv-matrikkel-brukernavn",
-    scopes = listOf("kartverk:matrikkel:brukernavn"),
-    title = MultilingualText(en = "Cadastre API", nb = "Matrikkel API", nn = "Matrikkel API"),
+    resourceId = "acme-weather-api",
+    scopes = listOf("acme:weather.read"),
+    title = MultilingualText(en = "Weather API", nb = "Vær-API", nn = "Vêr-API"),
     description = MultilingualText(
-        en = "Machine-to-machine access to the Cadastre.",
-        nb = "Maskinell tilgang til Matrikkelen.",
-        nn = "Maskinell tilgang til Matrikkelen.",
+        en = "Machine-to-machine access to weather forecasts.",
+        nb = "Maskinell tilgang til værvarsler.",
+        nn = "Maskinell tilgang til vêrvarsel.",
     ),
     delegationDescription = MultilingualText(
-        en = "Allows a system provider to use the Matrikkel API on behalf of your organisation.",
-        nb = "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
-        nn = "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di.",
+        en = "Allows a system provider to use the Weather API on behalf of your organisation.",
+        nb = "Gir en systemleverandør rett til å bruke Vær-API-et på vegne av virksomheten din.",
+        nn = "Gir ein systemleverandør rett til å bruke Vêr-API-et på vegner av verksemda di.",
     ),
-    homepage = "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
-    contactPoints = listOf(ContactPoint(category = "Kartverket Kundesenter", email = "kundesenter@kartverket.no")),
-    keywords = listOf(Keyword(word = "matrikkel", language = "nb"), Keyword(word = "cadastre", language = "en")),
+    homepage = "https://example.com/weather-api",
+    contactPoints = listOf(ContactPoint(category = "Customer service", email = "support@example.com")),
+    keywords = listOf(Keyword(word = "vær", language = "nb"), Keyword(word = "weather", language = "en")),
     status = "Completed",
     delegable = true,
     visible = true,
@@ -57,8 +57,8 @@ private val exampleMaskinportenSchema = MaskinportenSchema(
 )
 
 internal val maskinportenSchemasListOperation: Operation.Builder.() -> Unit = {
-    summary = "List Kartverket's MaskinportenSchemas"
-    description = "Gets Kartverket's resources of type `MaskinportenSchema` from Altinn, or with `scope`, only the ones " +
+    summary = "List the owner's MaskinportenSchemas"
+    description = "Gets the owner's resources of type `MaskinportenSchema` from Altinn, or with `scope`, only the ones " +
         "that give that Maskinporten scope. When filtering is on, this API only returns the ones the calling app has " +
         "access to: the resource, and every one of its scopes, must be in the app's `exact` list or start with one of " +
         "its prefixes. This holds with `scope` too, so a resource that also gives a scope the app may not see is left " +
@@ -71,7 +71,7 @@ internal val maskinportenSchemasListOperation: Operation.Builder.() -> Unit = {
         query("scope") {
             required = false
             description = "Only the resources that give this Maskinporten scope, for example " +
-                "`kartverk:matrikkel:brukernavn`. It must match exactly, case included. Send one scope, at most once."
+                "`acme:weather.read`. It must match exactly, case included. Send one scope, at most once."
             schema = JsonSchema(type = JsonType.STRING)
         }
         clientCertificate()
@@ -80,7 +80,7 @@ internal val maskinportenSchemasListOperation: Operation.Builder.() -> Unit = {
 
     responses {
         HttpStatusCode.OK {
-            description = "Kartverket's MaskinportenSchemas, only those that give `scope` when it is sent, and when " +
+            description = "The owner's MaskinportenSchemas, only those that give `scope` when it is sent, and when " +
                 "filtering is on, only those the calling app has access to. The list is empty if there are none."
             headers { requestId() }
             ContentType.Application.Json {
@@ -122,7 +122,7 @@ private val exampleNewMaskinportenSchema = NewMaskinportenSchema(
 
 internal val maskinportenSchemaCreateOperation: Operation.Builder.() -> Unit = {
     summary = "Create a MaskinportenSchema"
-    description = "Creates a resource of type `MaskinportenSchema` in Altinn, owned by Kartverket. This API checks " +
+    description = "Creates a resource of type `MaskinportenSchema` in Altinn, in the owner's name. This API checks " +
         "the fields first, and Altinn checks them again, so a resource that passes here can still be rejected. The " +
         "resource has no policy yet, so it cannot be delegated until it gets one with " +
         "`PUT /api/maskinportenschemas/{id}/policy`."
@@ -182,11 +182,11 @@ internal val maskinportenSchemaCreateOperation: Operation.Builder.() -> Unit = {
 
 internal val maskinportenSchemaGetOperation: Operation.Builder.() -> Unit = {
     summary = "Get a MaskinportenSchema"
-    description = "Gets the resource with this id from Altinn. Only Kartverket's resources of type " +
+    description = "Gets the resource with this id from Altinn. Only the owner's resources of type " +
         "`MaskinportenSchema` are found: any other resource gives `404`, as if it did not exist."
 
     parameters {
-        idPath("kv-matrikkel-brukernavn")
+        idPath("acme-weather-api")
         requestId()
     }
 
@@ -224,11 +224,11 @@ internal val maskinportenSchemaPutOperation: Operation.Builder.() -> Unit = {
     summary = "Change a MaskinportenSchema"
     description = "Replaces the MaskinportenSchema with this id in Altinn with the one in the body. Send it whole: a " +
         "field that is left out is removed. What Altinn has that this API does not show, such as the owner, is kept " +
-        "as it is, and so are `status`, `delegable` and `visible`. Only Kartverket's resources of type " +
+        "as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type " +
         "`MaskinportenSchema` can be changed: any other resource gives `404`, as if it did not exist."
 
     parameters {
-        idPath("kv-matrikkel-brukernavn")
+        idPath("acme-weather-api")
         requestId()
     }
 
@@ -264,7 +264,7 @@ internal val maskinportenSchemaPutOperation: Operation.Builder.() -> Unit = {
         )
 
         notFound(
-            "Kartverket has no MaskinportenSchema with this id in Altinn.",
+            "The owner has no MaskinportenSchema with this id in Altinn.",
             "There is no MaskinportenSchema with this id",
         )
 
@@ -279,10 +279,10 @@ internal val maskinportenSchemaPutOperation: Operation.Builder.() -> Unit = {
 
 internal val maskinportenSchemaAccessListModeOperation: Operation.Builder.() -> Unit = {
     summary = "Turn access lists on or off for a MaskinportenSchema"
-    description = ACCESS_LIST_MODE_DESCRIPTION + " It only works on Kartverket's MaskinportenSchemas."
+    description = ACCESS_LIST_MODE_DESCRIPTION + " It only works on the owner's MaskinportenSchemas."
 
     parameters {
-        idPath("kv-matrikkel-brukernavn")
+        idPath("acme-weather-api")
         requestId()
     }
 
@@ -314,7 +314,7 @@ internal val maskinportenSchemaAccessListModeOperation: Operation.Builder.() -> 
         )
 
         notFound(
-            "Kartverket has no MaskinportenSchema with this id in Altinn.",
+            "The owner has no MaskinportenSchema with this id in Altinn.",
             "There is no MaskinportenSchema with this id",
         )
 
@@ -331,10 +331,10 @@ internal val maskinportenSchemaWithdrawOperation: Operation.Builder.() -> Unit =
     summary = "Withdraw a MaskinportenSchema"
     description = "Altinn does not let a resource be deleted in production, so this makes it neither `delegable` nor " +
         "`visible` and sets its `status` to `Withdrawn`. The rest is kept as it is. Like `PUT`, it only works on " +
-        "Kartverket's MaskinportenSchemas."
+        "the owner's MaskinportenSchemas."
 
     parameters {
-        idPath("kv-matrikkel-brukernavn")
+        idPath("acme-weather-api")
         requestId()
     }
 
@@ -359,7 +359,7 @@ internal val maskinportenSchemaWithdrawOperation: Operation.Builder.() -> Unit =
         )
 
         notFound(
-            "Kartverket has no MaskinportenSchema with this id in Altinn.",
+            "The owner has no MaskinportenSchema with this id in Altinn.",
             "There is no MaskinportenSchema with this id",
         )
 
@@ -377,10 +377,10 @@ internal val maskinportenSchemaRestoreOperation: Operation.Builder.() -> Unit = 
     description = "Undoes a withdrawal: makes the MaskinportenSchema `delegable` and `visible` again and sets its " +
         "`status` to `Completed`, since Altinn keeps no record of the status it had before. The rest is kept as it is. " +
         "A MaskinportenSchema that is not withdrawn gives `409`, and is not changed. Like `PUT`, it only works on " +
-        "Kartverket's MaskinportenSchemas."
+        "the owner's MaskinportenSchemas."
 
     parameters {
-        idPath("kv-matrikkel-brukernavn")
+        idPath("acme-weather-api")
         requestId()
     }
 
@@ -405,7 +405,7 @@ internal val maskinportenSchemaRestoreOperation: Operation.Builder.() -> Unit = 
         )
 
         notFound(
-            "Kartverket has no MaskinportenSchema with this id in Altinn.",
+            "The owner has no MaskinportenSchema with this id in Altinn.",
             "There is no MaskinportenSchema with this id",
         )
 
@@ -428,11 +428,11 @@ internal val maskinportenSchemaPolicyPutOperation: Operation.Builder.() -> Unit 
     description = "Uploads to Altinn the policy every MaskinportenSchema gets, in place of any policy the resource " +
         "has. The policy lets anyone with the access package `maskinporten-scopes` use the resource's scopes and " +
         "delegate them, after logging in at security level 3 or higher. A resource cannot be delegated until it has " +
-        "a policy, so call this after `POST /api/maskinportenschemas`. It only works on Kartverket's " +
+        "a policy, so call this after `POST /api/maskinportenschemas`. It only works on the owner's " +
         "MaskinportenSchemas, and takes no body."
 
     parameters {
-        idPath("kv-matrikkel-brukernavn")
+        idPath("acme-weather-api")
         requestId()
     }
 
@@ -450,7 +450,7 @@ internal val maskinportenSchemaPolicyPutOperation: Operation.Builder.() -> Unit 
         )
 
         notFound(
-            "Altinn has no MaskinportenSchema of Kartverket's with this id.",
+            "Altinn has no MaskinportenSchema of the owner's with this id.",
             "There is no MaskinportenSchema with this id",
         )
 

@@ -28,7 +28,7 @@ internal data class AltinnResource(
 
     val isGenericAccessResource: Boolean get() = resourceType == GENERIC_ACCESS_RESOURCE
 
-    val isKartverkets: Boolean get() = hasCompetentAuthority?.organization == KARTVERKET_ORGANIZATION_NUMBER
+    fun isOwnedBy(owner: ResourceOwner): Boolean = hasCompetentAuthority?.organization == owner.organisationNumber
 
     fun toMaskinportenSchema(id: ResourceId): MaskinportenSchema = MaskinportenSchema(
         resourceId = id,
@@ -91,7 +91,7 @@ internal data class AltinnCompetentAuthority(
     val orgcode: String? = null,
 )
 
-internal fun newAltinnResource(schema: NewMaskinportenSchema) = AltinnResource(
+internal fun newAltinnResource(schema: NewMaskinportenSchema, owner: ResourceOwner) = AltinnResource(
     identifier = schema.resourceId.value,
     title = schema.title.toMap(),
     description = schema.description.toMap(),
@@ -106,11 +106,11 @@ internal fun newAltinnResource(schema: NewMaskinportenSchema) = AltinnResource(
     delegable = true,
     visible = true,
     resourceType = MASKINPORTEN_SCHEMA,
-    hasCompetentAuthority = KARTVERKET_AUTHORITY,
+    hasCompetentAuthority = AltinnCompetentAuthority(organization = owner.organisationNumber, orgcode = owner.orgCode),
     accessListMode = AccessListMode.DISABLED.value,
 )
 
-internal fun newAltinnResource(resource: NewGenericAccessResource) = AltinnResource(
+internal fun newAltinnResource(resource: NewGenericAccessResource, owner: ResourceOwner) = AltinnResource(
     identifier = resource.resourceId.value,
     title = resource.title.toMap(),
     description = resource.description.toMap(),
@@ -122,19 +122,13 @@ internal fun newAltinnResource(resource: NewGenericAccessResource) = AltinnResou
     delegable = resource.delegable,
     visible = true,
     resourceType = GENERIC_ACCESS_RESOURCE,
-    hasCompetentAuthority = KARTVERKET_AUTHORITY,
+    hasCompetentAuthority = AltinnCompetentAuthority(organization = owner.organisationNumber, orgcode = owner.orgCode),
     accessListMode = AccessListMode.DISABLED.value,
 )
 
 internal const val MASKINPORTEN_SCHEMA = "MaskinportenSchema"
 
 internal const val GENERIC_ACCESS_RESOURCE = "GenericAccessResource"
-
-internal const val KARTVERKET_ORGANIZATION_NUMBER = "971040238"
-
-internal const val KARTVERKET_ORGCODE = "kv"
-
-private val KARTVERKET_AUTHORITY = AltinnCompetentAuthority(organization = KARTVERKET_ORGANIZATION_NUMBER, orgcode = KARTVERKET_ORGCODE)
 
 private const val MASKINPORTEN_SCOPE = "MaskinportenScope"
 

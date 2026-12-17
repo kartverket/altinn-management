@@ -16,27 +16,27 @@ import kotlin.test.assertTrue
 class AccessFilterTest {
 
     private val filter = AccessFilter(
-        scopes = Filter(exact = listOf("kartverk:dokumentbestilling"), prefix = listOf("kartverk:tilgangsstyring:")),
+        scopes = Filter(exact = listOf("acme:dokumentbestilling"), prefix = listOf("acme:tilgangsstyring:")),
         resources = Filter(exact = listOf("res-exact"), prefix = listOf("res-prefix-")),
     )
 
     @Test
     fun `allows a resource in exact, or that starts with a prefix, when it allows its scope`() {
-        assertTrue(filter.allows(schema("res-exact", "kartverk:dokumentbestilling")))
-        assertTrue(filter.allows(schema("res-prefix-demo", "kartverk:tilgangsstyring:demo.read")))
+        assertTrue(filter.allows(schema("res-exact", "acme:dokumentbestilling")))
+        assertTrue(filter.allows(schema("res-prefix-demo", "acme:tilgangsstyring:demo.read")))
     }
 
     @Test
     fun `allows no other resource, even when it allows its scope`() {
-        for (id in listOf("res-exact-2", "res-prefix", "kv-matrikkel-brukernavn")) {
-            assertFalse(filter.allows(schema(id, "kartverk:dokumentbestilling")), id)
+        for (id in listOf("res-exact-2", "res-prefix", "acme-matrikkel-brukernavn")) {
+            assertFalse(filter.allows(schema(id, "acme:dokumentbestilling")), id)
         }
     }
 
     @Test
     fun `allows a resource only when it allows all its scopes`() {
-        assertTrue(filter.allows(schema("res-exact", "kartverk:dokumentbestilling", "kartverk:tilgangsstyring:demo.read")))
-        assertFalse(filter.allows(schema("res-exact", "kartverk:dokumentbestilling", "kartverk:matrikkel:brukernavn")))
+        assertTrue(filter.allows(schema("res-exact", "acme:dokumentbestilling", "acme:tilgangsstyring:demo.read")))
+        assertFalse(filter.allows(schema("res-exact", "acme:dokumentbestilling", "acme:matrikkel:brukernavn")))
     }
 
     @Test
@@ -44,19 +44,19 @@ class AccessFilterTest {
         assertTrue(filter.allows(accessList("res-prefix-kunder")))
         assertTrue(filter.allows(accessList("res-exact")))
         assertFalse(filter.allows(accessList("res-exact-2")))
-        assertFalse(filter.allows(accessList("kv-matrikkel-kunder")))
+        assertFalse(filter.allows(accessList("acme-matrikkel-kunder")))
     }
 
     @Test
     fun `allows a connection when it allows the resource's id, in exact or under a prefix`() {
         assertTrue(filter.allows(connection("res-exact")))
         assertTrue(filter.allows(connection("res-prefix-demo")))
-        assertFalse(filter.allows(connection("kv-matrikkel-api")))
+        assertFalse(filter.allows(connection("acme-matrikkel-api")))
     }
 
     @Test
     fun `allows nothing when all lists are empty`() {
-        assertFalse(AccessFilter.NOTHING.allows(schema("res-exact", "kartverk:dokumentbestilling")))
+        assertFalse(AccessFilter.NOTHING.allows(schema("res-exact", "acme:dokumentbestilling")))
     }
 
     @Test
@@ -70,7 +70,7 @@ class AccessFilterTest {
 
     @Test
     fun `a list is kept whole when filtering is off, and filtered when it is on`() {
-        val schemas = listOf(schema("res-exact", "kartverk:dokumentbestilling"), schema("kv-matrikkel-brukernavn", "kartverk:matrikkel:brukernavn"))
+        val schemas = listOf(schema("res-exact", "acme:dokumentbestilling"), schema("acme-matrikkel-brukernavn", "acme:matrikkel:brukernavn"))
 
         assertEquals(schemas, schemas.allowedBy(null) { allows(it) })
         assertEquals(listOf("res-exact"), schemas.allowedBy(filter) { allows(it) }.map { it.resourceId.value })
@@ -80,13 +80,13 @@ class AccessFilterTest {
     fun `allows a GenericAccessResource by its id alone, since it has no scopes`() {
         assertTrue(filter.allows(genericAccessResource("res-exact")))
         assertTrue(filter.allows(genericAccessResource("res-prefix-demo")))
-        assertFalse(filter.allows(genericAccessResource("kv-matrikkel-brukernavn")))
+        assertFalse(filter.allows(genericAccessResource("acme-matrikkel-brukernavn")))
         assertFalse(AccessFilter.NOTHING.allows(genericAccessResource("res-exact")))
     }
 
     @Test
     fun `a list of GenericAccessResources is kept whole when filtering is off, and filtered when it is on`() {
-        val resources = listOf(genericAccessResource("res-exact"), genericAccessResource("kv-matrikkel-brukernavn"))
+        val resources = listOf(genericAccessResource("res-exact"), genericAccessResource("acme-matrikkel-brukernavn"))
 
         assertEquals(resources, resources.allowedBy(null) { allows(it) })
         assertEquals(listOf("res-exact"), resources.allowedBy(filter) { allows(it) }.map { it.resourceId.value })

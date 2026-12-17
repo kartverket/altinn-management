@@ -25,7 +25,7 @@ class FilteringTest {
             assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
             assertEquals(
                 Json.parseToJsonElement(
-                    """{"result":{"scopes":{"exact":[],"prefix":["kartverk:nrl."]},"resources":{"exact":[],"prefix":["nrl-"]}}}""",
+                    """{"result":{"scopes":{"exact":[],"prefix":["acme:nrl."]},"resources":{"exact":[],"prefix":["nrl-"]}}}""",
                 ),
                 response.json(),
             )

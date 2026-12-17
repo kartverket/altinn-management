@@ -38,7 +38,7 @@ class AccessListMembersTest {
             {"id":"urn:altinn:party:uuid:b2","since":"2026-11-21T08:00:00+00:00","identifiers":{"urn:altinn:party:uuid":"b2","urn:altinn:party:id":2}}
         ]}"""
         testServer(altinnAnswering(sent, 200, members)) {
-            val response = client.get("/api/accesslists/kv-liste/members?pageToken=eyJ2IjoxfQ")
+            val response = client.get("/api/accesslists/acme-liste/members?pageToken=eyJ2IjoxfQ")
 
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(
@@ -53,56 +53,56 @@ class AccessListMembersTest {
                 ),
                 Json.decodeFromString(AccessListMemberPage.serializer(), response.bodyAsText()),
             )
-            assertEquals("$ALTINN_LISTS/kv-liste/members?token=eyJ2IjoxfQ", sent.single().url.toString())
+            assertEquals("$ALTINN_LISTS/acme-liste/members?token=eyJ2IjoxfQ", sent.single().url.toString())
         }
     }
 
     @Test
     fun `leaves out nextPageToken on the last page`() = testServer(altinnAnswering(sent, 200, noMembers)) {
-        assertEquals("""{"members":[]}""", client.get("/api/accesslists/kv-liste/members").bodyAsText())
+        assertEquals("""{"members":[]}""", client.get("/api/accesslists/acme-liste/members").bodyAsText())
     }
 
     @Test
     fun `gives 400 for a page token Altinn will not take, or one sent empty or twice`() = testServer(altinnAnswering(sent, 412)) {
         val rejected = ErrorResponse.of(ProblemType.VALIDATION_ERROR, HttpStatusCode.BadRequest, errors = listOf(invalidPageToken))
-        client.get("/api/accesslists/kv-liste/members?pageToken=eyJ2IjoxfQ").assertProblem(rejected)
+        client.get("/api/accesslists/acme-liste/members?pageToken=eyJ2IjoxfQ").assertProblem(rejected)
 
         val sentWrong = ErrorResponse.of(
             ProblemType.VALIDATION_ERROR,
             HttpStatusCode.BadRequest,
             errors = listOf(FieldError("pageToken", ValidationCode.INVALID_FORMAT, "pageToken must be sent once, and not be empty")),
         )
-        client.get("/api/accesslists/kv-liste/members?pageToken=").assertProblem(sentWrong)
-        client.get("/api/accesslists/kv-liste/members?pageToken=a&pageToken=b").assertProblem(sentWrong)
+        client.get("/api/accesslists/acme-liste/members?pageToken=").assertProblem(sentWrong)
+        client.get("/api/accesslists/acme-liste/members?pageToken=a&pageToken=b").assertProblem(sentWrong)
         assertEquals(1, sent.size, sent.toString())
     }
 
     @Test
-    fun `gives 404 for the members of a list Kartverket does not have`() = testServer(altinnAnswering(sent, 404)) {
-        client.get("/api/accesslists/kv-finnes-ikke/members").assertProblem(accessListNotFound)
+    fun `gives 404 for the members of a list Acme does not have`() = testServer(altinnAnswering(sent, 404)) {
+        client.get("/api/accesslists/acme-finnes-ikke/members").assertProblem(accessListNotFound)
     }
 
     @Test
     fun `adds the organisation in Altinn and answers 204`() = testServer(altinnAnswering(sent, 200, noMembers)) {
-        val response = client.put("/api/accesslists/kv-liste/members/991825827")
+        val response = client.put("/api/accesslists/acme-liste/members/991825827")
 
         assertEquals(HttpStatusCode.NoContent, response.status)
         val request = sent.single()
         assertEquals(HttpMethod.POST, request.method)
-        assertEquals("$ALTINN_LISTS/kv-liste/members", request.url.toString())
+        assertEquals("$ALTINN_LISTS/acme-liste/members", request.url.toString())
         assertEquals("""{"data":["urn:altinn:organization:identifier-no:991825827"]}""", request.body!!.decodeToString())
     }
 
     @Test
-    fun `gives 404 when adding to a list Kartverket does not have`() = testServer(altinnAnswering(sent, 404)) {
-        client.put("/api/accesslists/kv-finnes-ikke/members/991825827").assertProblem(accessListNotFound)
+    fun `gives 404 when adding to a list Acme does not have`() = testServer(altinnAnswering(sent, 404)) {
+        client.put("/api/accesslists/acme-finnes-ikke/members/991825827").assertProblem(accessListNotFound)
     }
 
     @Test
     fun `gives 400 when Altinn does not know the organisation`() {
         val unknown = """{"type":"urn:altinn:error:RR-00001","title":"One or more party references not found.","status":400,"code":"RR-00001"}"""
         testServer(altinnAnswering(sent, 400, unknown)) {
-            client.put("/api/accesslists/kv-liste/members/991825827").assertProblem(
+            client.put("/api/accesslists/acme-liste/members/991825827").assertProblem(
                 ErrorResponse.of(ProblemType.UPSTREAM_REJECTED, HttpStatusCode.BadRequest, "Altinn does not know the organisation"),
             )
         }
@@ -110,28 +110,28 @@ class AccessListMembersTest {
 
     @Test
     fun `removes the organisation in Altinn and answers 204`() = testServer(altinnAnswering(sent, 200, noMembers)) {
-        val response = client.delete("/api/accesslists/kv-liste/members/991825827")
+        val response = client.delete("/api/accesslists/acme-liste/members/991825827")
 
         assertEquals(HttpStatusCode.NoContent, response.status)
         val request = sent.single()
         assertEquals(HttpMethod.DELETE, request.method)
-        assertEquals("$ALTINN_LISTS/kv-liste/members", request.url.toString())
+        assertEquals("$ALTINN_LISTS/acme-liste/members", request.url.toString())
         assertEquals("""{"data":["urn:altinn:organization:identifier-no:991825827"]}""", request.body!!.decodeToString())
     }
 
     @Test
-    fun `gives 404 when removing from a list Kartverket does not have`() = testServer(altinnAnswering(sent, 404)) {
-        client.delete("/api/accesslists/kv-finnes-ikke/members/991825827").assertProblem(accessListNotFound)
+    fun `gives 404 when removing from a list Acme does not have`() = testServer(altinnAnswering(sent, 404)) {
+        client.delete("/api/accesslists/acme-finnes-ikke/members/991825827").assertProblem(accessListNotFound)
     }
 
     @Test
     fun `gives 400 for a list id or organisation number that is not valid, without asking Altinn`() = testServer(altinnAnswering(sent, 200)) {
         for (number in listOf("99182582", "9918258270", "99182582a", "٩٩١٨٢٥٨٢٧")) {
-            client.put("/api/accesslists/kv-liste/members/$number").assertProblem(invalidOrganisationNumber)
-            client.delete("/api/accesslists/kv-liste/members/$number").assertProblem(invalidOrganisationNumber)
+            client.put("/api/accesslists/acme-liste/members/$number").assertProblem(invalidOrganisationNumber)
+            client.delete("/api/accesslists/acme-liste/members/$number").assertProblem(invalidOrganisationNumber)
         }
-        client.put("/api/accesslists/KV-LISTE/members/991825827").assertProblem(invalidId("id"))
-        client.delete("/api/accesslists/KV-LISTE/members/991825827").assertProblem(invalidId("id"))
+        client.put("/api/accesslists/ACME-LISTE/members/991825827").assertProblem(invalidId("id"))
+        client.delete("/api/accesslists/ACME-LISTE/members/991825827").assertProblem(invalidId("id"))
 
         assertTrue(sent.isEmpty(), "Altinn was called: $sent")
     }

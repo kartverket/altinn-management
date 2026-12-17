@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 
 class AccessListWritesTest {
 
-    private val path = "/resourceregistry/api/v1/access-lists/kv"
+    private val path = "/resourceregistry/api/v1/access-lists/acme"
 
     private val write = "altinn:resourceregistry/accesslist.write"
 
@@ -49,17 +49,17 @@ class AccessListWritesTest {
 
     @Test
     fun `creates a list with If-None-Match, and answers 200 with it as Altinn keeps it`() = mockApi {
-        val response = put("kv-ny", condition = HttpHeaders.IfNoneMatch)
+        val response = put("acme-ny", condition = HttpHeaders.IfNoneMatch)
 
         assertEquals(HttpStatusCode.OK, response.status)
         val list = response.json().jsonObject
-        assertEquals("urn:altinn:access-list:kv:kv-ny", list.text("urn"))
-        assertEquals("kv-ny", list.text("identifier"))
+        assertEquals("urn:altinn:access-list:acme:acme-ny", list.text("urn"))
+        assertEquals("acme-ny", list.text("identifier"))
         assertEquals("Navn", list.text("name"))
         assertEquals("Beskrivelse", list.text("description"))
         assertTrue(Regex("""\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00""").matches(list.text("createdAt")))
         assertEquals(list.text("createdAt"), list.text("updatedAt"))
-        assertEquals(list, read("$path/kv-ny").json().jsonObject)
+        assertEquals(list, read("$path/acme-ny").json().jsonObject)
     }
 
     @Test
@@ -86,29 +86,29 @@ class AccessListWritesTest {
 
     @Test
     fun `answers 412 to If-Match when the list is missing, and creates nothing`() = mockApi {
-        assertEquals(HttpStatusCode.PreconditionFailed, put("kv-ny", condition = HttpHeaders.IfMatch).status)
-        assertEquals(HttpStatusCode.NotFound, read("$path/kv-ny").status)
+        assertEquals(HttpStatusCode.PreconditionFailed, put("acme-ny", condition = HttpHeaders.IfMatch).status)
+        assertEquals(HttpStatusCode.NotFound, read("$path/acme-ny").status)
     }
 
     @Test
     fun `creates or changes a list without a condition`() = mockApi {
-        assertEquals(HttpStatusCode.OK, put("kv-ny").status)
-        assertEquals(HttpStatusCode.OK, put("kv-ny", """{"name":"Igjen"}""").status)
-        assertEquals("Igjen", read("$path/kv-ny").json().jsonObject.text("name"))
+        assertEquals(HttpStatusCode.OK, put("acme-ny").status)
+        assertEquals(HttpStatusCode.OK, put("acme-ny", """{"name":"Igjen"}""").status)
+        assertEquals("Igjen", read("$path/acme-ny").json().jsonObject.text("name"))
     }
 
     @Test
     fun `answers 400 without a name or to a field that is not a string, and 415 to a body that is not JSON`() = mockApi {
-        assertEquals(HttpStatusCode.BadRequest, put("kv-ny", """{"description":"Bare beskrivelse"}""").status)
-        assertEquals(HttpStatusCode.BadRequest, put("kv-ny", """{"name":1}""").status)
-        assertEquals(HttpStatusCode.BadRequest, put("kv-ny", "ikke json").status)
-        val text = client.put("$path/kv-ny") {
+        assertEquals(HttpStatusCode.BadRequest, put("acme-ny", """{"description":"Bare beskrivelse"}""").status)
+        assertEquals(HttpStatusCode.BadRequest, put("acme-ny", """{"name":1}""").status)
+        assertEquals(HttpStatusCode.BadRequest, put("acme-ny", "ikke json").status)
+        val text = client.put("$path/acme-ny") {
             header(HttpHeaders.Authorization, "Bearer ${altinnToken(write)}")
             contentType(ContentType.Text.Plain)
             setBody("""{"name":"Navn"}""")
         }
         assertEquals(HttpStatusCode.UnsupportedMediaType, text.status)
-        assertEquals(HttpStatusCode.NotFound, read("$path/kv-ny").status)
+        assertEquals(HttpStatusCode.NotFound, read("$path/acme-ny").status)
     }
 
     @Test
@@ -116,9 +116,9 @@ class AccessListWritesTest {
         client.post("$path/internt/members") {
             header(HttpHeaders.Authorization, "Bearer ${altinnToken(write)}")
             contentType(ContentType.Application.Json)
-            setBody("""{"data":["urn:altinn:organization:identifier-no:971040238"]}""")
+            setBody("""{"data":["urn:altinn:organization:identifier-no:999999999"]}""")
         }
-        put("kv-geonorge", body = """{"actionFilters":["read"]}""", url = "$path/internt/resource-connections/kv-geonorge")
+        put("acme-geonorge", body = """{"actionFilters":["read"]}""", url = "$path/internt/resource-connections/acme-geonorge")
         val before = read("$path/internt").json()
 
         val response = delete("internt")
@@ -133,7 +133,7 @@ class AccessListWritesTest {
 
     @Test
     fun `answers 204 to deleting a list it does not have`() = mockApi {
-        assertEquals(HttpStatusCode.NoContent, delete("kv-finnes-ikke").status)
+        assertEquals(HttpStatusCode.NoContent, delete("acme-finnes-ikke").status)
     }
 
     @Test

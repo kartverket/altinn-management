@@ -1,12 +1,14 @@
 # mock-api
 
 A mock of Altinn, of Maskinporten, which issues the tokens Altinn's write routes require, and of the filtering service,
-for running altinn-management locally. It keeps its data in memory, so every start begins from the seed in [`resources.json`](src/main/resources/resources.json): Kartverket's three MaskinportenSchema resources in
-production, one of another organisation's, and Kartverket's GenericAccessResource `kv-geonorge` in TT02, with its policy
-from [`policies`](src/main/resources/policies). Kartverket's 12 access lists in TT02, as
-Altinn gave them on 26.11.2026, come from [`access-lists.json`](src/main/resources/access-lists.json). None of them
+for running altinn-management locally. It keeps its data in memory, so every start begins from the seed in
+[`resources.json`](src/main/resources/resources.json): three MaskinportenSchema resources of Acme, a made-up
+organisation with the organisation number `999999999` and the org code `acme`, one of another organisation's, and
+Acme's GenericAccessResource `acme-geonorge`, with its policy from [`policies`](src/main/resources/policies). They are
+copies of real resources in Altinn, with Acme as their owner. Acme's 12 access lists, copied the same way from what
+Altinn gave in TT02 on 26.11.2026, come from [`access-lists.json`](src/main/resources/access-lists.json). None of them
 starts with `nrl-`, so with filtering on, the server lists none. The lists start with no members and connected to no
-resource, and the organisations that can be added are Kartverket (`971040238`), Digdir (`991825827`) and the test
+resource, and the organisations that can be added are Acme (`999999999`), Digdir (`991825827`) and the test
 organisation `311718371`.
 
 It copies Altinn's behaviour from Altinn's source code in
@@ -37,7 +39,7 @@ token from the exchange under [Tokens](#tokens), with the scope `altinn:resource
 It also answers Altinn's routes for access lists, their members and the resources they are connected to the way
 Altinn does. Unlike resources, they need an Altinn token: to read, with `altinn:resourceregistry/accesslist.read`,
 `accesslist.write`, `pdp:accesslist.read` or `resource.admin`, and to change lists, their members or their connections,
-with `accesslist.write` or `resource.admin`. The mock's tokens are all Kartverket's, so the owner must be `kv` in any
+with `accesslist.write` or `resource.admin`. The mock's tokens are all Acme's, so the owner must be `acme` in any
 case. Another owner is 403, unless a read has `pdp:accesslist.read` or `resource.admin`.
 
 | Route | Like in Altinn |
@@ -59,10 +61,10 @@ Errors look like Altinn's: ProblemDetails sent as `application/json`, or a JSON 
 A resource is kept the way Altinn keeps it: field names may have any case, unknown fields and nulls are dropped, and an
 omitted field gets Altinn's default, like `delegable` and `visible`, which are `true`. A value of the wrong type, or
 `null` in a field Altinn cannot leave empty, like `delegable`, is 400. The mock knows the org codes of its seed resources'
-owners: `kv` for 971040238 and `slf` for 981544315.
+owners: `acme` for 999999999 and `slf` for 981544315.
 
 Which check of scope prefixes Altinn runs in production depends on a setting we cannot see. The mock runs Altinn's
-default: every Maskinporten scope of the resource must start with the token's `consumer_prefix`, which is `kartverk`,
+default: every Maskinporten scope of the resource must start with the token's `consumer_prefix`, which is `acme`,
 and a colon, unless the token has the admin scope. Otherwise it answers 401, with a body that lists the scopes under
 `InvalidPrefix`.
 
@@ -70,7 +72,7 @@ and a colon, unless the token has the admin scope. Otherwise it answers 401, wit
 
 | Route | Like in Maskinporten and Altinn |
 | :-- | :-- |
-| `POST /token` | Maskinporten's token endpoint for JWT grants. It checks a grant's claims like Maskinporten does: `aud` must be `http://localhost:8090/`, `iss`, `iat`, `exp` and `scope` must be there, and a grant can only be used once. It does not check the signature, and gives any client the scope it asks for, on behalf of Kartverket, with the scope prefix `kartverk` |
+| `POST /token` | Maskinporten's token endpoint for JWT grants. It checks a grant's claims like Maskinporten does: `aud` must be `http://localhost:8090/`, `iss`, `iat`, `exp` and `scope` must be there, and a grant can only be used once. It does not check the signature, and gives any client the scope it asks for, on behalf of Acme, with the scope prefix `acme` |
 | `GET /authentication/api/v1/exchange/maskinporten` | Altinn's exchange of a Maskinporten token for an Altinn token. The Altinn token lasts 30 minutes and has the Maskinporten token's claims, `scope` and `consumer` among them |
 
 The mock's tokens are JWTs without a signature. Instead, the mock only accepts a token it issued itself.
@@ -79,7 +81,7 @@ The mock's tokens are JWTs without a signature. Instead, the mock only accepts a
 
 | Route | What it plays |
 | :-- | :-- |
-| `POST /filtering` | The filtering service, which tells the server which resources and scopes a caller has access to. It answers every caller the same way: the resources that start with `nrl-` and the scopes that start with `kartverk:nrl.`. That is two of the three Kartverket resources in the seed, so a list shows that filtering is on |
+| `POST /filtering` | The filtering service, which tells the server which resources and scopes a caller has access to. It answers every caller the same way: the resources that start with `nrl-` and the scopes that start with `acme:nrl.`. That is two of the three Acme resources in the seed, so a list shows that filtering is on |
 
 The filtering service is ours, not Altinn's, so this route does not copy Altinn's source. It answers in the format
 the server's `ExternalFilteringClient` reads, and does not look at what the server sends.

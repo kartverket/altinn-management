@@ -7,7 +7,7 @@ import no.kartverket.altinnmanagement.client.AccessListMember as ClientAccessLis
 import no.kartverket.altinnmanagement.client.AccessListMemberPage as ClientAccessListMemberPage
 
 @Serializable
-@JsonSchema.Description("A member of one of Kartverket's access lists in Altinn.")
+@JsonSchema.Description("A member of one of the owner's access lists in Altinn.")
 data class AccessListMember(
     @JsonSchema.Type(JsonType.STRING)
     @JsonSchema.Description(
@@ -25,7 +25,7 @@ data class AccessListMember(
 }
 
 @Serializable
-@JsonSchema.Description("One page of the members of one of Kartverket's access lists in Altinn.")
+@JsonSchema.Description("One page of the members of one of the owner's access lists in Altinn.")
 data class AccessListMemberPage(
     @JsonSchema.Description("Up to 100 members, in Altinn's order. Empty if the list has none.")
     val members: List<AccessListMember>,

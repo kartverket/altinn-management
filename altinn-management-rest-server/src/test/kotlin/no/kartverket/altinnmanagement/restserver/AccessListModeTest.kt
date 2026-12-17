@@ -44,7 +44,7 @@ class AccessListModeTest {
     }
 
     private suspend fun ApplicationTestBuilder.setMode(type: ResourceType, body: String) =
-        client.put("/api/${type.path}/kv-matrikkel-brukernavn/accesslistmode") {
+        client.put("/api/${type.path}/acme-matrikkel-brukernavn/accesslistmode") {
             contentType(ContentType.Application.Json)
             setBody(body)
         }

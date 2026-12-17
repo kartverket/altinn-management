@@ -7,12 +7,12 @@ import kotlinx.serialization.Serializable
 // The fields are nullable so a missing one is a validation error that names it, not a body that cannot be read
 @Serializable
 @JsonSchema.Required("accessListId", "name")
-@JsonSchema.Description("A new access list for Kartverket in Altinn.")
+@JsonSchema.Description("A new access list for the owner in Altinn.")
 data class NewAccessList(
     @JsonSchema.Type(JsonType.STRING)
     @JsonSchema.Description(
         "The list's id in Altinn: 4 or more of `a-z`, `0-9`, `_` and `-`. It must not be taken by another of " +
-            "Kartverket's lists, and it cannot be changed later.",
+            "the owner's lists, and it cannot be changed later.",
     )
     val accessListId: String? = null,
 

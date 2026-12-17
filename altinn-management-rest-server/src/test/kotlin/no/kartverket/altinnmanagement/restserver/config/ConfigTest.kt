@@ -2,6 +2,7 @@ package no.kartverket.altinnmanagement.restserver.config
 
 import io.ktor.server.config.MapApplicationConfig
 import no.kartverket.altinnmanagement.client.AltinnEnvironment
+import no.kartverket.altinnmanagement.client.ResourceOwner
 import no.kartverket.altinnmanagement.client.support.testJwk
 import java.net.URI
 import java.time.Duration
@@ -16,6 +17,8 @@ class ConfigTest {
     private val required = arrayOf(
         "server.port" to "9090",
         "altinn.environment" to "TT02",
+        "altinn.organisationNumber" to "999999999",
+        "altinn.orgCode" to "acme",
         "maskinporten.clientId" to "my-client",
         "maskinporten.clientJwk" to testJwk,
     )
@@ -27,6 +30,42 @@ class ConfigTest {
         assertEquals(9090, config.port)
         assertEquals(AltinnEnvironmentSetting.TT02, config.altinnEnvironment)
         assertEquals("my-client", config.maskinportenClientId)
+    }
+
+    @Test
+    fun `the owner is read from its organisation number and org code`() {
+        val config = AppConfig.load(MapApplicationConfig(*required))
+
+        assertEquals(ResourceOwner(organisationNumber = "999999999", orgCode = "acme"), config.owner)
+    }
+
+    @Test
+    fun `the owner's organisation number and org code are required`() {
+        for (key in listOf("altinn.organisationNumber", "altinn.orgCode")) {
+            val e = assertFailsWith<IllegalStateException> {
+                AppConfig.load(MapApplicationConfig(*required.filterNot { it.first == key }.toTypedArray()))
+            }
+
+            assertContains(e.message!!, key)
+        }
+    }
+
+    @Test
+    fun `an organisation number that is not 9 digits names the setting`() {
+        val e = assertFailsWith<IllegalStateException> {
+            MapApplicationConfig("n" to "99999999", "c" to "acme").owner("n", "c")
+        }
+
+        assertContains(e.message!!, "n must be an organisation number of 9 digits")
+    }
+
+    @Test
+    fun `an org code with other characters than a-z and 0-9 names the setting`() {
+        val e = assertFailsWith<IllegalStateException> {
+            MapApplicationConfig("n" to "999999999", "c" to "Acme/x").owner("n", "c")
+        }
+
+        assertContains(e.message!!, "c must be an org code")
     }
 
     @Test

@@ -42,7 +42,7 @@ public data class PolicyRule(
             "A subject must be a URN, like urn:altinn:accesspackage:eksplisitt"
         }
         require(subjects.flatten().none { it.startsWith(ACCESS_LIST_PREFIX, ignoreCase = true) && !ACCESS_LIST.matches(it) }) {
-            "An access list must be given as urn:altinn:access-list:{owner}:{list}, like urn:altinn:access-list:kv:testliste"
+            "An access list must be given as urn:altinn:access-list:{owner}:{list}, like urn:altinn:access-list:acme:testliste"
         }
         require(actions.isNotEmpty()) { "A rule must have at least one action" }
         require(actions.none { it.isBlank() }) { "An action must not be blank" }

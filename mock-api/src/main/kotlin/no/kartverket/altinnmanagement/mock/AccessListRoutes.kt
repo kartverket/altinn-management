@@ -43,8 +43,8 @@ private val OWNER_EXEMPT_SCOPES = setOf("altinn:resourceregistry/resource.admin"
 /**
  * Altinn's routes to read, create, change and delete access lists, to read and change their members and to read and
  * change the resources they are connected to. Unlike resources, they need an Altinn token for the owner in the path,
- * with one of [READ_SCOPES] to read and one of [WRITE_SCOPES] to change. The mock's tokens are all Kartverket's, so
- * the owner must be `kv`.
+ * with one of [READ_SCOPES] to read and one of [WRITE_SCOPES] to change. The mock's tokens are all Acme's, so
+ * the owner must be `acme`.
  */
 fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: Tokens) {
     get("$ACCESS_LIST_PATH/{owner}") {
@@ -65,7 +65,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
                 "/\$QUERY/resource",
             )
         }
-        val (page, next) = if (owner == KARTVERKET_ORGCODE) lists.page(from) else emptyList<Nothing>() to null
+        val (page, next) = if (owner == OWNER_ORG_CODE) lists.page(from) else emptyList<Nothing>() to null
         val data = if (!withConnections) {
             page
         } else {
@@ -84,7 +84,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
 
     get("$ACCESS_LIST_PATH/{owner}/{identifier}") {
         val owner = call.reader(tokens) ?: return@get
-        val list = if (owner == KARTVERKET_ORGCODE) lists.get(call.pathParameters["identifier"]!!) else null
+        val list = if (owner == OWNER_ORG_CODE) lists.get(call.pathParameters["identifier"]!!) else null
         if (list == null) return@get call.notFound()
         call.respondJson(HttpStatusCode.OK, list)
     }
@@ -92,7 +92,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
     get("$ACCESS_LIST_PATH/{owner}/{identifier}/members") {
         val owner = call.reader(tokens) ?: return@get
         val id = call.pathParameters["identifier"]!!
-        if (owner != KARTVERKET_ORGCODE || lists.get(id) == null) return@get call.notFound()
+        if (owner != OWNER_ORG_CODE || lists.get(id) == null) return@get call.notFound()
         val from = call.query("token")?.let { raw ->
             decodeToken(raw) ?: return@get call.validationProblem(mapOf("token" to listOf("The value '$raw' is not valid.")))
         }
@@ -129,7 +129,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
     get("$ACCESS_LIST_PATH/{owner}/{identifier}/resource-connections") {
         val owner = call.reader(tokens) ?: return@get
         val id = call.pathParameters["identifier"]!!
-        if (owner != KARTVERKET_ORGCODE || lists.get(id) == null) return@get call.notFound()
+        if (owner != OWNER_ORG_CODE || lists.get(id) == null) return@get call.notFound()
         val from = call.query("token")?.let { raw ->
             decodeToken(raw) ?: return@get call.validationProblem(mapOf("token" to listOf("The value '$raw' is not valid.")))
         }
@@ -303,7 +303,7 @@ private suspend fun ApplicationCall.altinnValidationProblem(code: String, title:
     },
 )
 
-private const val KARTVERKET_ORGCODE = "kv"
+private const val OWNER_ORG_CODE = "acme"
 
 /** The owner in the path in lower case, like Altinn turns an org code into its own, or null after answering 401 or 403. */
 private suspend fun ApplicationCall.reader(tokens: Tokens): String? {
@@ -314,7 +314,7 @@ private suspend fun ApplicationCall.reader(tokens: Tokens): String? {
     }
     val scopes = claims.scopes()
     val owner = parameters["owner"]!!.lowercase()
-    if (scopes.none { it in READ_SCOPES } || (owner != KARTVERKET_ORGCODE && scopes.none { it in OWNER_EXEMPT_SCOPES })) {
+    if (scopes.none { it in READ_SCOPES } || (owner != OWNER_ORG_CODE && scopes.none { it in OWNER_EXEMPT_SCOPES })) {
         respond(HttpStatusCode.Forbidden)
         return null
     }
@@ -331,7 +331,7 @@ private suspend fun ApplicationCall.listWriter(tokens: Tokens): String? {
         return null
     }
     val owner = parameters["owner"]!!.lowercase()
-    if (claims.scopes().none { it in WRITE_SCOPES } || owner != KARTVERKET_ORGCODE) {
+    if (claims.scopes().none { it in WRITE_SCOPES } || owner != OWNER_ORG_CODE) {
         respond(HttpStatusCode.Forbidden)
         return null
     }

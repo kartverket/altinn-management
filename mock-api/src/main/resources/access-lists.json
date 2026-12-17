@@ -1,6 +1,6 @@
 [
   {
-    "urn": "urn:altinn:access-list:kv:erlend-kan-lage",
+    "urn": "urn:altinn:access-list:acme:erlend-kan-lage",
     "identifier": "erlend-kan-lage",
     "name": "Erlend-sin-liste",
     "description": "hei jeg kan lage her",
@@ -8,7 +8,7 @@
     "updatedAt": "2026-09-22T12:18:22.023466+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:etinglysing-tt02-systemleverandorer",
+    "urn": "urn:altinn:access-list:acme:etinglysing-tt02-systemleverandorer",
     "identifier": "etinglysing-tt02-systemleverandorer",
     "name": "etinglysing-tt02-systemleverandorer",
     "description": "Godkjente aktører som får sende inn i etinglysing-formidlingstjenestene i TT02",
@@ -16,7 +16,7 @@
     "updatedAt": "2026-10-26T13:57:59.757725+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:fleks-manual-test-list-julian",
+    "urn": "urn:altinn:access-list:acme:fleks-manual-test-list-julian",
     "identifier": "fleks-manual-test-list-julian",
     "name": "Fleks manual test",
     "description": "Created by ManualCreateAccessList.",
@@ -24,7 +24,7 @@
     "updatedAt": "2026-09-17T08:00:50.989999+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:internt",
+    "urn": "urn:altinn:access-list:acme:internt",
     "identifier": "internt",
     "name": "internt",
     "description": "",
@@ -32,7 +32,7 @@
     "updatedAt": "2025-07-14T12:47:01.893314+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:ld-tilgangsstyring-test",
+    "urn": "urn:altinn:access-list:acme:ld-tilgangsstyring-test",
     "identifier": "ld-tilgangsstyring-test",
     "name": "LD Tilgangsstyring testliste",
     "description": "Brukes for å teste tilganger",
@@ -40,7 +40,7 @@
     "updatedAt": "2026-06-25T10:35:46.545594+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:norge-digitalt",
+    "urn": "urn:altinn:access-list:acme:norge-digitalt",
     "identifier": "norge-digitalt",
     "name": "Norge Digitalt",
     "description": "",
@@ -48,7 +48,7 @@
     "updatedAt": "2026-11-12T14:10:09.864952+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:systemleverandoerer",
+    "urn": "urn:altinn:access-list:acme:systemleverandoerer",
     "identifier": "systemleverandoerer",
     "name": "systemleverandoerer",
     "description": "Systemleverandører for elektronisk tinglysing",
@@ -56,7 +56,7 @@
     "updatedAt": "2026-01-08T12:22:32.994439+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:systemleverandorer",
+    "urn": "urn:altinn:access-list:acme:systemleverandorer",
     "identifier": "systemleverandorer",
     "name": "systemleverandorer",
     "description": "Systemleverandører for elektronisk tinglysing",
@@ -64,7 +64,7 @@
     "updatedAt": "2024-11-14T12:51:13.622704+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:tilgangsstyring-demo",
+    "urn": "urn:altinn:access-list:acme:tilgangsstyring-demo",
     "identifier": "tilgangsstyring-demo",
     "name": "tilgangsstyring-demo",
     "description": "",
@@ -72,7 +72,7 @@
     "updatedAt": "2026-09-07T13:47:30.644279+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:tt02-bestilling-paa-vegne-av-andre",
+    "urn": "urn:altinn:access-list:acme:tt02-bestilling-paa-vegne-av-andre",
     "identifier": "tt02-bestilling-paa-vegne-av-andre",
     "name": "tt02: Bestilling på vegne av andre",
     "description": "",
@@ -80,7 +80,7 @@
     "updatedAt": "2025-06-30T09:45:49.074551+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:tt02-dsve-testmiljo",
+    "urn": "urn:altinn:access-list:acme:tt02-dsve-testmiljo",
     "identifier": "tt02-dsve-testmiljo",
     "name": "tt02: DSVE testmiljo",
     "description": "Alle virksomheter som har tilgang til DSVE-formidlingstjenesten i test",
@@ -88,7 +88,7 @@
     "updatedAt": "2026-09-10T07:48:45.333922+00:00"
   },
   {
-    "urn": "urn:altinn:access-list:kv:tt02-intern-etinglysing-devtest",
+    "urn": "urn:altinn:access-list:acme:tt02-intern-etinglysing-devtest",
     "identifier": "tt02-intern-etinglysing-devtest",
     "name": "tt02: intern etinglysing devtest",
     "description": "",

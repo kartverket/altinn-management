@@ -21,7 +21,7 @@ internal fun resourceRegistryClient(config: AppConfig): ResourceRegistryClient {
         platformBaseUrl = config.altinnEnvironment.platformBaseUrl,
         httpClient = httpClient,
     )
-    return ResourceRegistryClient(config.altinnEnvironment.platformBaseUrl, httpClient, tokenProvider)
+    return ResourceRegistryClient(config.altinnEnvironment.platformBaseUrl, httpClient, config.owner, tokenProvider)
 }
 
 internal fun Application.externalFiltering(config: AppConfig): ExternalFiltering {

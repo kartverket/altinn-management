@@ -58,7 +58,7 @@ class GetGenericAccessResourcePolicyTest {
               "description": "Datasets",
               "subjects": [["urn:altinn:accesspackage:eksplisitt", "urn:altinn:rolecode:dagl"], ["urn:altinn:rolecode:lede"]],
               "actions": ["download"],
-              "subResources": [{ "urn:kv:geonorge": "dataset" }],
+              "subResources": [{ "urn:acme:geonorge": "dataset" }],
               "effect": "Deny"
             }
           ]
@@ -73,13 +73,13 @@ class GetGenericAccessResourcePolicyTest {
 
     @Test
     fun `gives back the policy that was put`() = testServer(altinn()) {
-        val put = client.put("/api/genericaccessresources/kv-matrikkel-brukernavn/policy") {
+        val put = client.put("/api/genericaccessresources/acme-matrikkel-brukernavn/policy") {
             contentType(ContentType.Application.Json)
             setBody(geonorge)
         }
         assertEquals(HttpStatusCode.NoContent, put.status)
 
-        val response = client.get("/api/genericaccessresources/kv-matrikkel-brukernavn/policy")
+        val response = client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(Json.parseToJsonElement(geonorge), Json.parseToJsonElement(response.bodyAsText()))
@@ -87,16 +87,16 @@ class GetGenericAccessResourcePolicyTest {
 
     @Test
     fun `asks Altinn for the policy without a token`() = testServer(altinn(policy = policyXml())) {
-        assertEquals(HttpStatusCode.OK, client.get("/api/genericaccessresources/kv-matrikkel-brukernavn/policy").status)
+        assertEquals(HttpStatusCode.OK, client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy").status)
 
         val request = sent.last()
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn/policy", request.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn/policy", request.url.toString())
         assertEquals(mapOf("Accept" to "text/xml"), request.headers)
     }
 
     @Test
     fun `answers the levels as an empty object when the policy has none`() = testServer(altinn(policy = policyXml(levels = false))) {
-        val body = Json.parseToJsonElement(client.get("/api/genericaccessresources/kv-matrikkel-brukernavn/policy").bodyAsText())
+        val body = Json.parseToJsonElement(client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy").bodyAsText())
 
         assertEquals(Json.parseToJsonElement("""{"minimumAuthenticationLevel":{},"rules":[{"subjects":[["urn:altinn:rolecode:dagl"]],"actions":["read"],"effect":"Permit"}]}"""), body)
     }
@@ -104,7 +104,7 @@ class GetGenericAccessResourcePolicyTest {
     @Test
     fun `shows an access list another organisation owns`() =
         testServer(altinn(policy = policyXml(levels = false, subject = "urn:altinn:access-list" to "skd:sperreliste"))) {
-            val body = Json.parseToJsonElement(client.get("/api/genericaccessresources/kv-matrikkel-brukernavn/policy").bodyAsText())
+            val body = Json.parseToJsonElement(client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy").bodyAsText())
 
             val rule = """{"subjects":[["urn:altinn:access-list:skd:sperreliste"]],"actions":["read"],"effect":"Permit"}"""
             assertEquals(Json.parseToJsonElement("""{"minimumAuthenticationLevel":{},"rules":[$rule]}"""), body)
@@ -112,12 +112,12 @@ class GetGenericAccessResourcePolicyTest {
 
     @Test
     fun `gives 404 when Altinn has no resource with the id`() = testServer(altinn(resource = null)) {
-        client.get("/api/genericaccessresources/kv-matrikkel-brukernavn/policy").assertProblem(notFound)
+        client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy").assertProblem(notFound)
     }
 
     @Test
     fun `gives 400 when the id is not valid, without asking Altinn`() = testServer(altinn()) {
-        client.get("/api/genericaccessresources/KV-eksempel/policy").assertProblem(
+        client.get("/api/genericaccessresources/ACME-eksempel/policy").assertProblem(
             ErrorResponse.of(
                 ProblemType.VALIDATION_ERROR,
                 HttpStatusCode.BadRequest,
@@ -130,7 +130,7 @@ class GetGenericAccessResourcePolicyTest {
 
     @Test
     fun `gives 502 when the policy has a part this API cannot show`() = testServer(altinn(policy = policyXml(effect = "NotApplicable"))) {
-        client.get("/api/genericaccessresources/kv-matrikkel-brukernavn/policy").assertProblem(
+        client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy").assertProblem(
             ErrorResponse.of(ProblemType.UNSUPPORTED_POLICY, HttpStatusCode.BadGateway),
         )
     }
@@ -157,10 +157,10 @@ class GetGenericAccessResourcePolicyTest {
             <?xml version="1.0" encoding="utf-8"?>
             <xacml:Policy xmlns:xacml="urn:oasis:names:tc:xacml:3.0:core:schema:wd-17" PolicyId="urn:altinn:policyid:1" Version="1.0" RuleCombiningAlgId="urn:oasis:names:tc:xacml:3.0:rule-combining-algorithm:deny-overrides">
             <xacml:Target />
-            <xacml:Rule RuleId="urn:altinn:resource:kv-matrikkel-brukernavn:ruleid:1" Effect="$effect">
+            <xacml:Rule RuleId="urn:altinn:resource:acme-matrikkel-brukernavn:ruleid:1" Effect="$effect">
             <xacml:Target>
             ${match("3.0:function:string-equal-ignore-case", subject.second, subject.first, "urn:oasis:names:tc:xacml:1.0:subject-category:access-subject")}
-            ${match("1.0:function:string-equal", "kv-matrikkel-brukernavn", "urn:altinn:resource", "urn:oasis:names:tc:xacml:3.0:attribute-category:resource")}
+            ${match("1.0:function:string-equal", "acme-matrikkel-brukernavn", "urn:altinn:resource", "urn:oasis:names:tc:xacml:3.0:attribute-category:resource")}
             ${match("3.0:function:string-equal-ignore-case", "read", "urn:oasis:names:tc:xacml:1.0:action:action-id", "urn:oasis:names:tc:xacml:3.0:attribute-category:action")}
             </xacml:Target>
             </xacml:Rule>

@@ -8,6 +8,7 @@ import no.kartverket.altinnmanagement.client.http.OutgoingHttpClient
 import no.kartverket.altinnmanagement.client.http.OutgoingRequest
 import no.kartverket.altinnmanagement.client.support.resourceJson
 import no.kartverket.altinnmanagement.client.support.response
+import no.kartverket.altinnmanagement.client.support.testOwner
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -19,12 +20,12 @@ import kotlin.test.assertTrue
 
 class GenericAccessResourcePolicyTest {
 
-    private val id = ResourceId.of("kv-geonorge")
+    private val id = ResourceId.of("acme-geonorge")
 
     private val eksplisitt = "urn:altinn:accesspackage:eksplisitt"
 
     @Test
-    fun `writes kv-geonorge's policy as Altinn Studio wrote it in TT02`() {
+    fun `writes acme-geonorge's policy as Altinn Studio wrote it in TT02`() {
         val policy = GenericAccessResourcePolicy(
             minimumAuthenticationLevel = AuthenticationLevels(endUser = 4, organisation = 3),
             rules = listOf(
@@ -32,12 +33,12 @@ class GenericAccessResourcePolicyTest {
                 PolicyRule(
                     subjects = listOf(listOf(eksplisitt)),
                     actions = listOf("download"),
-                    subResources = listOf(mapOf("urn:kv:geonorge" to "dataset")),
+                    subResources = listOf(mapOf("urn:acme:geonorge" to "dataset")),
                 ),
             ),
         )
 
-        val expected = parse(javaClass.getResource("/kv-geonorge-policy.xml")!!.readText())
+        val expected = parse(javaClass.getResource("/acme-geonorge-policy.xml")!!.readText())
         val actual = parse(genericAccessResourcePolicy(id, policy))
         assertTrue(expected.isEqualNode(actual), genericAccessResourcePolicy(id, policy))
     }
@@ -47,7 +48,7 @@ class GenericAccessResourcePolicyTest {
         val rule = PolicyRule(
             subjects = listOf(listOf(eksplisitt), listOf("urn:altinn:rolecode:dagl")),
             actions = listOf("read", "write"),
-            subResources = listOf(mapOf("urn:kv:geonorge" to "dataset"), mapOf("urn:kv:geonorge" to "service")),
+            subResources = listOf(mapOf("urn:acme:geonorge" to "dataset"), mapOf("urn:acme:geonorge" to "service")),
         )
 
         val anyOfs = elements(parse(xacml(rule)), "AnyOf")
@@ -55,16 +56,16 @@ class GenericAccessResourcePolicyTest {
         assertEquals(listOf(2, 2, 2), anyOfs.map { elements(it, "AllOf").size })
         assertEquals(listOf("urn:altinn:accesspackage", "urn:altinn:rolecode"), attributeIds(anyOfs[0]))
         assertEquals(listOf("eksplisitt", "dagl"), values(anyOfs[0]))
-        assertEquals(listOf("kv-geonorge", "dataset", "kv-geonorge", "service"), values(anyOfs[1]))
+        assertEquals(listOf("acme-geonorge", "dataset", "acme-geonorge", "service"), values(anyOfs[1]))
         assertEquals(listOf("read", "write"), values(anyOfs[2]))
     }
 
     @Test
     fun `takes the owner and the list as the value of an access list`() {
-        val subjects = elements(parse(xacml(PolicyRule(listOf(listOf("urn:altinn:access-list:kv:testliste")), listOf("read")))), "AnyOf")[0]
+        val subjects = elements(parse(xacml(PolicyRule(listOf(listOf("urn:altinn:access-list:acme:testliste")), listOf("read")))), "AnyOf")[0]
 
         assertEquals(listOf("urn:altinn:access-list"), attributeIds(subjects))
-        assertEquals(listOf("kv:testliste"), values(subjects))
+        assertEquals(listOf("acme:testliste"), values(subjects))
     }
 
     @Test
@@ -87,25 +88,25 @@ class GenericAccessResourcePolicyTest {
     @Test
     fun `keeps text with XML characters as it was given`() {
         val description = """Only <dataset> & "service" | 'metadata'"""
-        val rule = PolicyRule(listOf(listOf(eksplisitt)), listOf("read & write"), listOf(mapOf("urn:kv:geonorge" to "a<b")), description)
+        val rule = PolicyRule(listOf(listOf(eksplisitt)), listOf("read & write"), listOf(mapOf("urn:acme:geonorge" to "a<b")), description)
 
         val document = parse(xacml(rule))
 
         assertEquals(description, elements(document, "Description").single().textContent)
         assertEquals(listOf("read & write"), values(elements(document, "AnyOf")[2]))
-        assertEquals(listOf("kv-geonorge", "a<b"), values(elements(document, "AnyOf")[1]))
+        assertEquals(listOf("acme-geonorge", "a<b"), values(elements(document, "AnyOf")[1]))
     }
 
     @Test
     fun `keeps line breaks and tabs as they were given`() {
         val description = "First line\r\nSecond\tline"
-        val rule = PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), listOf(mapOf("urn:kv:geo\tnorge\r\n" to "a\rb\nc\td")), description)
+        val rule = PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), listOf(mapOf("urn:acme:geo\tnorge\r\n" to "a\rb\nc\td")), description)
 
         val document = parse(xacml(rule))
 
         assertEquals(description, elements(document, "Description").single().textContent)
-        assertEquals(listOf("urn:altinn:resource", "urn:kv:geo\tnorge\r\n"), attributeIds(elements(document, "AnyOf")[1]))
-        assertEquals(listOf("kv-geonorge", "a\rb\nc\td"), values(elements(document, "AnyOf")[1]))
+        assertEquals(listOf("urn:altinn:resource", "urn:acme:geo\tnorge\r\n"), attributeIds(elements(document, "AnyOf")[1]))
+        assertEquals(listOf("acme-geonorge", "a\rb\nc\td"), values(elements(document, "AnyOf")[1]))
     }
 
     @Test
@@ -146,23 +147,23 @@ class GenericAccessResourcePolicyTest {
 
     @Test
     fun `refuses a sub-resource that is empty, has a blank attribute id or value, or names the resource again`() {
-        for (subResource in listOf(emptyMap(), mapOf(" " to "dataset"), mapOf("urn:kv:geonorge" to ""), mapOf("urn:altinn:resource" to "kv-annen"))) {
+        for (subResource in listOf(emptyMap(), mapOf(" " to "dataset"), mapOf("urn:acme:geonorge" to ""), mapOf("urn:altinn:resource" to "acme-annen"))) {
             assertFailsWith<IllegalArgumentException>(subResource.toString()) {
-                PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), listOf(subResource, mapOf("urn:kv:geonorge" to "dataset")))
+                PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), listOf(subResource, mapOf("urn:acme:geonorge" to "dataset")))
             }
         }
     }
 
     @Test
     fun `refuses an access list without both its owner and the list`() {
-        for (subject in listOf("urn:altinn:access-list:sperreliste", "urn:altinn:access-list:kv:", "urn:altinn:access-list")) {
+        for (subject in listOf("urn:altinn:access-list:sperreliste", "urn:altinn:access-list:acme:", "urn:altinn:access-list")) {
             assertFailsWith<IllegalArgumentException>(subject) { PolicyRule(listOf(listOf(subject)), listOf("read")) }
         }
     }
 
     @Test
     fun `refuses an access list whose prefix is not in lower case`() {
-        assertFailsWith<IllegalArgumentException> { PolicyRule(listOf(listOf("URN:Altinn:Access-List:kv:testliste")), listOf("read")) }
+        assertFailsWith<IllegalArgumentException> { PolicyRule(listOf(listOf("URN:Altinn:Access-List:acme:testliste")), listOf("read")) }
     }
 
     @Test
@@ -186,11 +187,12 @@ class GenericAccessResourcePolicyTest {
                 sent += request
                 if (request.method == HttpMethod.GET) response(200, "application/json", resourceJson("GenericAccessResource")) else response(201, "", "")
             },
+            testOwner,
         ) { AccessToken.of("token") }
         val description = "--AltinnManagementPolicyBoundary" + "-".repeat(100)
         val rule = PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), description = description)
 
-        assertTrue(client.setGenericAccessResourcePolicy(ResourceId.of("kv-matrikkel-brukernavn"), GenericAccessResourcePolicy(rules = listOf(rule))))
+        assertTrue(client.setGenericAccessResourcePolicy(ResourceId.of("acme-matrikkel-brukernavn"), GenericAccessResourcePolicy(rules = listOf(rule))))
 
         val put = sent.single { it.method == HttpMethod.PUT }
         val boundary = put.headers.getValue("Content-Type").removePrefix("multipart/form-data; boundary=")
@@ -200,7 +202,7 @@ class GenericAccessResourcePolicyTest {
     }
 
     @Test
-    fun `reads kv-geonorge's policy as Altinn Studio wrote it in TT02`() {
+    fun `reads acme-geonorge's policy as Altinn Studio wrote it in TT02`() {
         val expected = GenericAccessResourcePolicy(
             minimumAuthenticationLevel = AuthenticationLevels(endUser = 4, organisation = 3),
             rules = listOf(
@@ -208,12 +210,12 @@ class GenericAccessResourcePolicyTest {
                 PolicyRule(
                     subjects = listOf(listOf(eksplisitt)),
                     actions = listOf("download"),
-                    subResources = listOf(mapOf("urn:kv:geonorge" to "dataset")),
+                    subResources = listOf(mapOf("urn:acme:geonorge" to "dataset")),
                 ),
             ),
         )
 
-        assertEquals(expected, parseGenericAccessResourcePolicy(id, javaClass.getResource("/kv-geonorge-policy.xml")!!.readBytes()))
+        assertEquals(expected, parseGenericAccessResourcePolicy(id, javaClass.getResource("/acme-geonorge-policy.xml")!!.readBytes()))
     }
 
     @Test
@@ -222,9 +224,9 @@ class GenericAccessResourcePolicyTest {
             minimumAuthenticationLevel = AuthenticationLevels(endUser = 3, systemUser = 2),
             rules = listOf(
                 PolicyRule(
-                    subjects = listOf(listOf(eksplisitt, "urn:altinn:rolecode:dagl"), listOf("urn:altinn:access-list:kv:testliste")),
+                    subjects = listOf(listOf(eksplisitt, "urn:altinn:rolecode:dagl"), listOf("urn:altinn:access-list:acme:testliste")),
                     actions = listOf("read", "write"),
-                    subResources = listOf(mapOf("urn:kv:geonorge" to "dataset", "urn:kv:format" to "a<b"), mapOf("urn:kv:geonorge" to "service")),
+                    subResources = listOf(mapOf("urn:acme:geonorge" to "dataset", "urn:acme:format" to "a<b"), mapOf("urn:acme:geonorge" to "service")),
                     description = """Only <dataset> & "service"""",
                 ),
                 PolicyRule(subjects = listOf(listOf("urn:altinn:rolecode:revi")), actions = listOf("access"), effect = PolicyEffect.DENY),
@@ -238,7 +240,7 @@ class GenericAccessResourcePolicyTest {
     fun `reads a rule that also covers the whole resource as covering it`() {
         val whole = xacml(PolicyRule(listOf(listOf(eksplisitt)), listOf("read")))
         val resourceOnly = Regex("""<xacml:AllOf>\n<xacml:Match MatchId="$EQUAL">.*?</xacml:AllOf>\n""", RegexOption.DOT_MATCHES_ALL).find(whole)!!.value
-        val dataset = xacml(PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), listOf(mapOf("urn:kv:geonorge" to "dataset"))))
+        val dataset = xacml(PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), listOf(mapOf("urn:acme:geonorge" to "dataset"))))
         val resources = "<xacml:AnyOf>\n<xacml:AllOf>\n<xacml:Match MatchId=\"$EQUAL\">"
         assertTrue(resources in dataset, dataset)
 
@@ -256,15 +258,15 @@ class GenericAccessResourcePolicyTest {
             "a rule with a condition" to ("</xacml:Target>\n</xacml:Rule>" to "</xacml:Target>\n<xacml:Condition />\n</xacml:Rule>"),
             "a match on case for an action" to ("$IGNORE_CASE\">\n<xacml:AttributeValue DataType=\"$STRING\">read" to "$EQUAL\">\n<xacml:AttributeValue DataType=\"$STRING\">read"),
             "an organisation number as an integer" to ("DataType=\"$STRING\">eksplisitt" to "DataType=\"http://www.w3.org/2001/XMLSchema#integer\">eksplisitt"),
-            "a rule for another resource" to (">kv-geonorge<" to ">kv-annen<"),
+            "a rule for another resource" to (">acme-geonorge<" to ">acme-annen<"),
             "a policy-wide target" to ("<xacml:Target />" to "<xacml:Target><xacml:AnyOf /></xacml:Target>"),
             "a policy description" to ("<xacml:Target />" to "<xacml:Description>Policy</xacml:Description>\n<xacml:Target />"),
             "an obligation that is not a level" to ("urn:altinn:minimum-authenticationlevel\"" to "urn:altinn:other\""),
             "a level with another obligation id" to (":authenticationLevel1\"" to ":authenticationLevel2\""),
             "a level with another assignment id" to ("obligation1-assignment1\"" to "obligation1-assignment2\""),
-            "a level with an issuer" to ("Category=\"urn:altinn:minimum-authenticationlevel\"" to "Category=\"urn:altinn:minimum-authenticationlevel\" Issuer=\"kv\""),
+            "a level with an issuer" to ("Category=\"urn:altinn:minimum-authenticationlevel\"" to "Category=\"urn:altinn:minimum-authenticationlevel\" Issuer=\"acme\""),
             "a subject with a colon in its value" to (">eksplisitt<" to ">team:eksplisitt<"),
-            "a match with an issuer" to ("MustBePresent=\"false\"" to "MustBePresent=\"false\" Issuer=\"kv\""),
+            "a match with an issuer" to ("MustBePresent=\"false\"" to "MustBePresent=\"false\" Issuer=\"acme\""),
             "a match that must be present" to ("MustBePresent=\"false\"" to "MustBePresent=\"true\""),
             "two AnyOfs for the subjects" to ("<xacml:Target>\n<xacml:AnyOf>" to "<xacml:Target>\n${subjectAnyOf("dagl")}\n<xacml:AnyOf>"),
             "a document type" to ("<?xml version=\"1.0\" encoding=\"utf-8\"?>" to "<?xml version=\"1.0\" encoding=\"utf-8\"?><!DOCTYPE p [<!ENTITY e \"e\">]>"),
@@ -272,7 +274,7 @@ class GenericAccessResourcePolicyTest {
             "an access list without its owner" to ("AttributeId=\"urn:altinn:accesspackage\"" to "AttributeId=\"urn:altinn:access-list\""),
             "an access list in another case" to (
                 "eksplisitt</xacml:AttributeValue>\n<xacml:AttributeDesignator AttributeId=\"urn:altinn:accesspackage\"" to
-                    "kv:testliste</xacml:AttributeValue>\n<xacml:AttributeDesignator AttributeId=\"urn:altinn:ACCESS-LIST\""
+                    "acme:testliste</xacml:AttributeValue>\n<xacml:AttributeDesignator AttributeId=\"urn:altinn:ACCESS-LIST\""
                 ),
         )
 

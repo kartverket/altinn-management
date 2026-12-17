@@ -225,7 +225,7 @@ internal object ServiceResource {
  * seed resources.
  */
 internal object Organizations {
-    private val ORG_CODES = mapOf(KARTVERKET to "kv", "981544315" to "slf")
+    private val ORG_CODES = mapOf(OWNER to "acme", "981544315" to "slf")
 
     /** The org code of [organization], or null when it is blank or unknown. Throws when it is not 9 digits, like Altinn. */
     fun orgCode(organization: String?): String? {

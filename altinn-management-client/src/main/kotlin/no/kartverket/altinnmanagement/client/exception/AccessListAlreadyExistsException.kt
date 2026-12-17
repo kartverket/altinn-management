@@ -1,6 +1,6 @@
 package no.kartverket.altinnmanagement.client.exception
 
-/** Kartverket already has an access list with this id in Altinn. */
+/** The owner already has an access list with this id in Altinn. */
 public class AccessListAlreadyExistsException internal constructor(
     public val accessListId: String,
     statusCode: Int,

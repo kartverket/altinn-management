@@ -76,18 +76,18 @@ class ListMaskinportenSchemasTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
-        val expected = Json.decodeFromString(MaskinportenSchema.serializer(), client.get("/api/maskinportenschemas/kv-matrikkel-brukernavn").bodyAsText())
+        val expected = Json.decodeFromString(MaskinportenSchema.serializer(), client.get("/api/maskinportenschemas/acme-matrikkel-brukernavn").bodyAsText())
         assertEquals(listOf(expected), response.maskinportenSchemas())
     }
 
     @Test
-    fun `asks Altinn's search for Kartverket's MaskinportenSchemas, with a GET and without a token`() = testServer(altinn()) {
+    fun `asks Altinn's search for Acme's MaskinportenSchemas, with a GET and without a token`() = testServer(altinn()) {
         client.get("/api/maskinportenschemas")
 
         val request = sentToAltinn.single()
         assertEquals(HttpMethod.GET, request.method)
         assertEquals(
-            "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/search?organizationId=971040238&resourceType=MaskinportenSchema",
+            "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/search?organizationId=999999999&resourceType=MaskinportenSchema",
             request.url.toString(),
         )
         assertEquals(mapOf("Accept" to "application/json"), request.headers)
@@ -105,14 +105,14 @@ class ListMaskinportenSchemasTest {
     fun `lists only the resources the calling app has access to, along with every one of their scopes`() = testServer(
         altinn = altinn(
             body = listOf(
-                resource("res-exact", "kartverk:dokumentbestilling"),
-                resource("res-prefix-demo", "kartverk:tilgangsstyring:demo.read", "kartverk:dokumentbestilling"),
-                resource("res-prefix-other", "kartverk:tilgangsstyring:demo.read", "kartverk:matrikkel:brukernavn"),
-                resource("kv-matrikkel-brukernavn", "kartverk:dokumentbestilling"),
+                resource("res-exact", "acme:dokumentbestilling"),
+                resource("res-prefix-demo", "acme:tilgangsstyring:demo.read", "acme:dokumentbestilling"),
+                resource("res-prefix-other", "acme:tilgangsstyring:demo.read", "acme:matrikkel:brukernavn"),
+                resource("acme-matrikkel-brukernavn", "acme:dokumentbestilling"),
             ).joinToString(prefix = "[", postfix = "]"),
         ),
         filtering = filteringAllowing(
-            scopes = """{"exact":["kartverk:dokumentbestilling"],"prefix":["kartverk:tilgangsstyring:"]}""",
+            scopes = """{"exact":["acme:dokumentbestilling"],"prefix":["acme:tilgangsstyring:"]}""",
             resources = """{"exact":["res-exact"],"prefix":["res-prefix-"]}""",
         ),
     ) {
@@ -162,17 +162,17 @@ class ListMaskinportenSchemasTest {
     fun `with a scope, lists only the resources that give exactly that Maskinporten scope`() = testServer(
         altinn(
             body = listOf(
-                resource("res-exact", "kartverk:a"),
-                resource("res-longer", "kartverk:a.read"),
+                resource("res-exact", "acme:a"),
+                resource("res-longer", "acme:a.read"),
                 resource("res-case", "KARTVERK:A"),
                 """{"identifier":"res-other-type","resourceType":"MaskinportenSchema",
-                   "resourceReferences":[{"reference":"kartverk:a","referenceType":"ServiceCode"}]}""",
-                resource("res-second", "kartverk:b", "kartverk:a"),
+                   "resourceReferences":[{"reference":"acme:a","referenceType":"ServiceCode"}]}""",
+                resource("res-second", "acme:b", "acme:a"),
                 resource("res-none"),
             ).joinToString(prefix = "[", postfix = "]"),
         ),
     ) {
-        val response = client.get("/api/maskinportenschemas") { parameter("scope", "kartverk:a") }
+        val response = client.get("/api/maskinportenschemas") { parameter("scope", "acme:a") }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(listOf("res-exact", "res-second"), response.maskinportenSchemas().map { it.resourceId })
@@ -180,10 +180,10 @@ class ListMaskinportenSchemasTest {
 
     @Test
     fun `with a scope, asks Altinn's search the same as without one`() = testServer(altinn()) {
-        client.get("/api/maskinportenschemas") { parameter("scope", "kartverk:a") }
+        client.get("/api/maskinportenschemas") { parameter("scope", "acme:a") }
 
         assertEquals(
-            "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/search?organizationId=971040238&resourceType=MaskinportenSchema",
+            "https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/search?organizationId=999999999&resourceType=MaskinportenSchema",
             sentToAltinn.single().url.toString(),
         )
     }
@@ -192,19 +192,19 @@ class ListMaskinportenSchemasTest {
     fun `with a scope, lists only the resources the calling app has access to, along with every one of their scopes`() = testServer(
         altinn = altinn(
             body = listOf(
-                resource("res-a", "kartverk:a"),
-                resource("res-a-and-b", "kartverk:a", "kartverk:b"),
-                resource("other-a", "kartverk:a"),
-                resource("res-c", "kartverk:c"),
+                resource("res-a", "acme:a"),
+                resource("res-a-and-b", "acme:a", "acme:b"),
+                resource("other-a", "acme:a"),
+                resource("res-c", "acme:c"),
             ).joinToString(prefix = "[", postfix = "]"),
         ),
         filtering = filteringAllowing(
-            scopes = """{"exact":["kartverk:a"],"prefix":[]}""",
+            scopes = """{"exact":["acme:a"],"prefix":[]}""",
             resources = """{"exact":[],"prefix":["res-"]}""",
         ),
     ) {
         val response = client.get("/api/maskinportenschemas") {
-            parameter("scope", "kartverk:a")
+            parameter("scope", "acme:a")
             header(CLIENT_CERTIFICATE_HEADER, certificate)
         }
 
@@ -214,14 +214,14 @@ class ListMaskinportenSchemasTest {
 
     @Test
     fun `with a scope the calling app may not use, answers an empty list`() = testServer(
-        altinn = altinn(body = "[${resource("res-a", "kartverk:a")}]"),
+        altinn = altinn(body = "[${resource("res-a", "acme:a")}]"),
         filtering = filteringAllowing(
-            scopes = """{"exact":["kartverk:b"],"prefix":[]}""",
+            scopes = """{"exact":["acme:b"],"prefix":[]}""",
             resources = """{"exact":[],"prefix":["res-"]}""",
         ),
     ) {
         val response = client.get("/api/maskinportenschemas") {
-            parameter("scope", "kartverk:a")
+            parameter("scope", "acme:a")
             header(CLIENT_CERTIFICATE_HEADER, certificate)
         }
 
@@ -230,8 +230,8 @@ class ListMaskinportenSchemasTest {
     }
 
     @Test
-    fun `with a scope that no resource gives, answers an empty list`() = testServer(altinn(body = "[${resource("res-a", "kartverk:a")}]")) {
-        val response = client.get("/api/maskinportenschemas") { parameter("scope", "kartverk:unknown") }
+    fun `with a scope that no resource gives, answers an empty list`() = testServer(altinn(body = "[${resource("res-a", "acme:a")}]")) {
+        val response = client.get("/api/maskinportenschemas") { parameter("scope", "acme:unknown") }
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("[]", response.bodyAsText())

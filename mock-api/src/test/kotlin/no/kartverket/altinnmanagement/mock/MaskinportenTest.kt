@@ -36,11 +36,11 @@ class MaskinportenTest {
     }
 
     @Test
-    fun `the token is a JWT for Kartverket, with the scope and the client`() = mockApi {
+    fun `the token is a JWT for Acme, with the scope and the client`() = mockApi {
         val token = token(grant(iss = "dev-client")).json().jsonObject.getValue("access_token").jsonPrimitive.content
         val claims = claimsOf(token)
 
-        assertEquals("0192:$KARTVERKET", claims.getValue("consumer").jsonObject.getValue("ID").jsonPrimitive.content)
+        assertEquals("0192:$OWNER", claims.getValue("consumer").jsonObject.getValue("ID").jsonPrimitive.content)
         assertEquals("altinn:resourceregistry/resource.write", claims.getValue("scope").jsonPrimitive.content)
         assertEquals("dev-client", claims.getValue("client_id").jsonPrimitive.content)
         assertEquals("http://localhost:8090/", claims.getValue("iss").jsonPrimitive.content)

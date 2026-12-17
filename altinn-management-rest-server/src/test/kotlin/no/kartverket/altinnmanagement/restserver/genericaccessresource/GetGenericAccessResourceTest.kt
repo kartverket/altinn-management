@@ -47,13 +47,13 @@ class GetGenericAccessResourceTest {
 
     @Test
     fun `answers with the GenericAccessResource in this API's model`() = testServer(altinn()) {
-        val response = client.get("/api/genericaccessresources/kv-matrikkel-brukernavn")
+        val response = client.get("/api/genericaccessresources/acme-matrikkel-brukernavn")
 
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
         assertEquals(
             GenericAccessResource(
-                resourceId = "kv-matrikkel-brukernavn",
+                resourceId = "acme-matrikkel-brukernavn",
                 title = MultilingualText(en = "Cadastre API", nb = "Matrikkel API", nn = "Matrikkel API"),
                 description = MultilingualText(
                     en = "Machine-to-machine access to the Cadastre.",
@@ -65,9 +65,9 @@ class GetGenericAccessResourceTest {
                     nb = "Gir en systemleverandør rett til å bruke Matrikkel API på vegne av virksomheten din.",
                     nn = "Gir ein systemleverandør rett til å bruke Matrikkel API på vegner av verksemda di.",
                 ),
-                homepage = "https://kartverket.github.io/api-dokumentasjon/docs/matrikkelen",
+                homepage = "https://example.com/matrikkel",
                 contactPoints = listOf(
-                    ContactPoint(category = "Kartverket Kundesenter", email = "kundesenter@kartverket.no", telephone = "", contactPage = ""),
+                    ContactPoint(category = "Customer service", email = "support@example.com", telephone = "", contactPage = ""),
                 ),
                 keywords = listOf(Keyword(word = "matrikkel", language = "nb"), Keyword(word = "cadastre", language = "en")),
                 status = "Completed",
@@ -81,17 +81,17 @@ class GetGenericAccessResourceTest {
 
     @Test
     fun `asks Altinn for the resource with the id in the path, with a GET and without a token`() = testServer(altinn()) {
-        client.get("/api/genericaccessresources/kv-matrikkel-brukernavn")
+        client.get("/api/genericaccessresources/acme-matrikkel-brukernavn")
 
         val request = sent.single()
         assertEquals(HttpMethod.GET, request.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn", request.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn", request.url.toString())
         assertEquals(mapOf("Accept" to "application/json"), request.headers)
     }
 
     @Test
     fun `has no scopes, also when the resource in Altinn has Maskinporten scopes`() = testServer(altinn()) {
-        val response = client.get("/api/genericaccessresources/kv-matrikkel-brukernavn")
+        val response = client.get("/api/genericaccessresources/acme-matrikkel-brukernavn")
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
 
         assertEquals(HttpStatusCode.OK, response.status)
@@ -102,7 +102,7 @@ class GetGenericAccessResourceTest {
     fun `answers a withdrawn resource with its status`() = testServer(
         altinn(body = genericAccessResourceJson.replace("\"status\": \"Completed\"", "\"status\": \"Withdrawn\"").replace("\"visible\": true", "\"visible\": false")),
     ) {
-        val response = client.get("/api/genericaccessresources/kv-matrikkel-brukernavn")
+        val response = client.get("/api/genericaccessresources/acme-matrikkel-brukernavn")
 
         assertEquals(HttpStatusCode.OK, response.status)
         val resource = response.genericAccessResource()
@@ -112,12 +112,12 @@ class GetGenericAccessResourceTest {
 
     @Test
     fun `gives 404 when Altinn has no resource with the id`() = testServer(altinn(status = 404, body = """{"title":"Not Found","status":404}""")) {
-        client.get("/api/genericaccessresources/kv-matrikkel-brukernavn").assertProblem(genericAccessResourceNotFound)
+        client.get("/api/genericaccessresources/acme-matrikkel-brukernavn").assertProblem(genericAccessResourceNotFound)
     }
 
     @Test
     fun `gives 400 for an id Altinn would not accept, without asking Altinn`() = testServer(altinn()) {
-        for (id in listOf("abc", "Kv-matrikkel", "kv.matrikkel", "..", "..%2Fsearch", "kv%2Fx")) {
+        for (id in listOf("abc", "Acme-matrikkel", "acme.matrikkel", "..", "..%2Fsearch", "acme%2Fx")) {
             client.get("/api/genericaccessresources/$id").assertProblem(
                 ErrorResponse.of(
                     ProblemType.VALIDATION_ERROR,
@@ -140,6 +140,6 @@ class GetGenericAccessResourceTest {
             ),
         ),
     ) {
-        assertEquals(HttpStatusCode.OK, client.get("/api/genericaccessresources/kv-matrikkel-brukernavn").status)
+        assertEquals(HttpStatusCode.OK, client.get("/api/genericaccessresources/acme-matrikkel-brukernavn").status)
     }
 }

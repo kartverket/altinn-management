@@ -7,8 +7,8 @@ import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 
-/** Kartverket's organisation number. The mock issues every token for Kartverket. */
-const val KARTVERKET = "971040238"
+/** Acme's organisation number. The mock issues every token for Acme. */
+const val OWNER = "999999999"
 
 private class IssuedToken(val claims: JsonObject, val expiresAt: Instant)
 

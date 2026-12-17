@@ -57,15 +57,15 @@ class PutMaskinportenSchemaTest {
         }
     }
 
-    private val path = "/api/maskinportenschemas/kv-matrikkel-brukernavn"
+    private val path = "/api/maskinportenschemas/acme-matrikkel-brukernavn"
 
     private val body = """
         {
-          "scopes": ["kartverk:matrikkel:ny"],
+          "scopes": ["acme:matrikkel:ny"],
           "title": { "en": "New Cadastre API", "nb": "Ny Matrikkel API", "nn": "Ny Matrikkel API" },
           "description": { "en": "New description.", "nb": "Ny beskrivelse.", "nn": "Ny skildring." },
           "delegationDescription": { "en": "New rights.", "nb": "Nye rettigheter.", "nn": "Nye rettar." },
-          "homepage": "https://kartverket.no/ny",
+          "homepage": "https://example.com/ny",
           "contactPoints": [{ "category": "Kundesenter", "email": "post@kartverket.no" }],
           "keywords": [{ "word": "ny", "language": "nb" }]
         }
@@ -73,7 +73,7 @@ class PutMaskinportenSchemaTest {
 
     private val requiredOnly = """
         {
-          "scopes": ["kartverk:matrikkel:ny"],
+          "scopes": ["acme:matrikkel:ny"],
           "title": { "en": "New Cadastre API", "nb": "Ny Matrikkel API", "nn": "Ny Matrikkel API" },
           "description": { "en": "New description.", "nb": "Ny beskrivelse.", "nn": "Ny skildring." },
           "delegationDescription": { "en": "New rights.", "nb": "Nye rettigheter.", "nn": "Nye rettar." }
@@ -105,12 +105,12 @@ class PutMaskinportenSchemaTest {
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(
             MaskinportenSchema(
-                resourceId = "kv-matrikkel-brukernavn",
-                scopes = listOf("kartverk:matrikkel:ny"),
+                resourceId = "acme-matrikkel-brukernavn",
+                scopes = listOf("acme:matrikkel:ny"),
                 title = MultilingualText(en = "New Cadastre API", nb = "Ny Matrikkel API", nn = "Ny Matrikkel API"),
                 description = MultilingualText(en = "New description.", nb = "Ny beskrivelse.", nn = "Ny skildring."),
                 delegationDescription = MultilingualText(en = "New rights.", nb = "Nye rettigheter.", nn = "Nye rettar."),
-                homepage = "https://kartverket.no/ny",
+                homepage = "https://example.com/ny",
                 contactPoints = listOf(ContactPoint(category = "Kundesenter", email = "post@kartverket.no")),
                 keywords = listOf(Keyword(word = "ny", language = "nb")),
                 status = "Completed",
@@ -128,10 +128,10 @@ class PutMaskinportenSchemaTest {
 
         val (get, put) = sent
         assertEquals(HttpMethod.GET, get.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn", get.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn", get.url.toString())
         assertNull(get.headers["Authorization"])
         assertEquals(HttpMethod.PUT, put.method)
-        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/kv-matrikkel-brukernavn", put.url.toString())
+        assertEquals("https://platform.tt02.altinn.no/resourceregistry/api/v1/resource/acme-matrikkel-brukernavn", put.url.toString())
         assertEquals("Bearer $TEST_TOKEN", put.headers["Authorization"])
         assertEquals("application/json", put.headers["Content-Type"])
     }
@@ -147,13 +147,13 @@ class PutMaskinportenSchemaTest {
                 "title" to """{ "en": "New Cadastre API", "nb": "Ny Matrikkel API", "nn": "Ny Matrikkel API" }""",
                 "description" to """{ "en": "New description.", "nb": "Ny beskrivelse.", "nn": "Ny skildring." }""",
                 "rightDescription" to """{ "en": "New rights.", "nb": "Nye rettigheter.", "nn": "Nye rettar." }""",
-                "homepage" to "\"https://kartverket.no/ny\"",
+                "homepage" to "\"https://example.com/ny\"",
                 "contactPoints" to """[{ "category": "Kundesenter", "email": "post@kartverket.no" }]""",
                 "keywords" to """[{ "word": "ny", "language": "nb" }]""",
                 "resourceReferences" to """
                     [
-                      { "referenceSource": "Default", "reference": "kartverk:matrikkel:ny", "referenceType": "MaskinportenScope" },
-                      { "referenceSource": "Default", "reference": "https://kartverket.no", "referenceType": "Uri" }
+                      { "referenceSource": "Default", "reference": "acme:matrikkel:ny", "referenceType": "MaskinportenScope" },
+                      { "referenceSource": "Default", "reference": "https://example.com", "referenceType": "Uri" }
                     ]
                 """,
             )
@@ -172,14 +172,14 @@ class PutMaskinportenSchemaTest {
 
     @Test
     fun `accepts the resourceId in the body when it is the id in the path`() = testServer(altinn()) {
-        val response = put(body.replaceFirst("{", """{ "resourceId": "kv-matrikkel-brukernavn","""))
+        val response = put(body.replaceFirst("{", """{ "resourceId": "acme-matrikkel-brukernavn","""))
 
         assertEquals(HttpStatusCode.OK, response.status)
     }
 
     @Test
     fun `gives 400 when the resourceId in the body is not the id in the path, without asking Altinn`() = testServer(altinn()) {
-        put(body.replaceFirst("{", """{ "resourceId": "kv-annen-ressurs",""")).assertProblem(
+        put(body.replaceFirst("{", """{ "resourceId": "acme-annen-ressurs",""")).assertProblem(
             validationError(FieldError("resourceId", ValidationCode.INVALID_FORMAT, "resourceId must be the id in the path")),
         )
 
@@ -201,14 +201,14 @@ class PutMaskinportenSchemaTest {
 
     @Test
     fun `gives 400 for an empty list of scopes`() = testServer(altinn()) {
-        put(requiredOnly.replace("""["kartverk:matrikkel:ny"]""", "[]")).assertProblem(
+        put(requiredOnly.replace("""["acme:matrikkel:ny"]""", "[]")).assertProblem(
             validationError(FieldError("scopes", ValidationCode.MISSING, "scopes is required")),
         )
     }
 
     @Test
     fun `gives 400 for a blank scope`() = testServer(altinn()) {
-        put(requiredOnly.replace("""["kartverk:matrikkel:ny"]""", """["kartverk:ok", " ", ""]""")).assertProblem(
+        put(requiredOnly.replace("""["acme:matrikkel:ny"]""", """["acme:ok", " ", ""]""")).assertProblem(
             validationError(
                 FieldError("scopes[1]", ValidationCode.INVALID_FORMAT, "scopes[1] must not be blank"),
                 FieldError("scopes[2]", ValidationCode.INVALID_FORMAT, "scopes[2] must not be blank"),
@@ -218,7 +218,7 @@ class PutMaskinportenSchemaTest {
 
     @Test
     fun `gives 400 for a scope with whitespace, which no OAuth scope can hold, without asking Altinn`() = testServer(altinn()) {
-        put(requiredOnly.replace("""["kartverk:matrikkel:ny"]""", """["kartverk:ok", "kartverk:a b", "kartverk:a\tb"]""")).assertProblem(
+        put(requiredOnly.replace("""["acme:matrikkel:ny"]""", """["acme:ok", "acme:a b", "acme:a\tb"]""")).assertProblem(
             validationError(
                 FieldError("scopes[1]", ValidationCode.INVALID_FORMAT, "scopes[1] must not contain whitespace"),
                 FieldError("scopes[2]", ValidationCode.INVALID_FORMAT, "scopes[2] must not contain whitespace"),
@@ -278,7 +278,7 @@ class PutMaskinportenSchemaTest {
 
     @Test
     fun `gives 400 for an id Altinn would not accept, without asking Altinn`() = testServer(altinn()) {
-        put(body, path = "/api/maskinportenschemas/Kv-matrikkel").assertProblem(
+        put(body, path = "/api/maskinportenschemas/Acme-matrikkel").assertProblem(
             validationError(FieldError("id", ValidationCode.INVALID_FORMAT, "id must be 4 or more of a-z, 0-9, _ and -")),
         )
 
@@ -291,8 +291,8 @@ class PutMaskinportenSchemaTest {
             "not json" to ContentType.Application.Json,
             "" to ContentType.Application.Json,
             "[]" to ContentType.Application.Json,
-            body.replace("\"https://kartverket.no/ny\"", "42") to ContentType.Application.Json,
-            body.replace("\"https://kartverket.no/ny\"", "{}") to ContentType.Application.Json,
+            body.replace("\"https://example.com/ny\"", "42") to ContentType.Application.Json,
+            body.replace("\"https://example.com/ny\"", "{}") to ContentType.Application.Json,
             body.replaceFirst("{", """{ "status": "Withdrawn",""") to ContentType.Application.Json,
             body to ContentType.Text.Plain,
         )
@@ -316,7 +316,7 @@ class PutMaskinportenSchemaTest {
     @Test
     fun `gives 400 for a body that gives a name twice or holds more than one value, so it is read as filtering reads it`() = testServer(altinn()) {
         val ambiguous = listOf(
-            body.replaceFirst("{", """{ "scopes": ["kartverk:annet"],"""),
+            body.replaceFirst("{", """{ "scopes": ["acme:annet"],"""),
             body.replace(""""en": "New Cadastre API",""", """"en": "New Cadastre API", "en": "Other",""""),
             "$body {}",
         )

@@ -16,14 +16,14 @@ import no.kartverket.altinnmanagement.restserver.problem.ProblemType
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 import java.net.URI
 
-internal const val ALTINN_LISTS = "https://platform.tt02.altinn.no/resourceregistry/api/v1/access-lists/kv"
+internal const val ALTINN_LISTS = "https://platform.tt02.altinn.no/resourceregistry/api/v1/access-lists/acme"
 
 internal fun altinnList(id: String, name: String = "Kunder", description: String = "") =
-    """{"urn":"urn:altinn:access-list:kv:$id","identifier":"$id","name":"$name","description":"$description","createdAt":"2026-11-20T10:15:30.123456+00:00","updatedAt":"2026-11-21T08:00:00+00:00"}"""
+    """{"urn":"urn:altinn:access-list:acme:$id","identifier":"$id","name":"$name","description":"$description","createdAt":"2026-11-20T10:15:30.123456+00:00","updatedAt":"2026-11-21T08:00:00+00:00"}"""
 
 internal fun accessList(id: String, name: String = "Kunder", description: String = "") = AccessList(
     accessListId = id,
-    urn = "urn:altinn:access-list:kv:$id",
+    urn = "urn:altinn:access-list:acme:$id",
     name = name,
     description = description,
     createdAt = "2026-11-20T10:15:30.123456+00:00",

@@ -61,9 +61,9 @@ class AccessListMembers(private val parties: List<Party>) {
     companion object {
         const val PAGE_SIZE = 100
 
-        /** Kartverket, Digdir and a synthetic organisation from the test Enhetsregister, with made-up party ids and uuids. */
+        /** Acme, Digdir and a synthetic organisation from the test Enhetsregister, with made-up party ids and uuids. */
         fun seeded() = AccessListMembers(
-            listOf("971040238", "991825827", "311718371").mapIndexed { index, number ->
+            listOf("999999999", "991825827", "311718371").mapIndexed { index, number ->
                 Party(UUID.nameUUIDFromBytes(number.toByteArray()).toString(), 50_000_001L + index, number)
             },
         )

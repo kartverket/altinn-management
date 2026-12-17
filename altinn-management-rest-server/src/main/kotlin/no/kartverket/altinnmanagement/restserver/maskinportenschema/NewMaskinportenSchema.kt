@@ -11,7 +11,7 @@ import no.kartverket.altinnmanagement.restserver.MultilingualText
 @Serializable
 @JsonSchema.Required("resourceId", "scopes", "title", "description", "delegationDescription")
 @JsonSchema.Description(
-    "A new resource of type `MaskinportenSchema` for Altinn. This API makes Kartverket its owner, and sets " +
+    "A new resource of type `MaskinportenSchema` for Altinn. This API makes the owner its competent authority, and sets " +
         "`delegable` and `visible` to `true`. `title`, `description` and `delegationDescription` must each have `en`, " +
         "`nb` and `nn`.",
 )
@@ -28,7 +28,7 @@ data class NewMaskinportenSchema(
     @JsonSchema.MinItems(1)
     @JsonSchema.Description(
         "The Maskinporten scopes the resource is for, at least one. A scope must not be blank or contain whitespace. Altinn may refuse " +
-            "scopes that do not start with Kartverket's prefix, `kartverk:`.",
+            "scopes that do not start with one of the owner's prefixes in Maskinporten.",
     )
     val scopes: List<String>? = null,
 
