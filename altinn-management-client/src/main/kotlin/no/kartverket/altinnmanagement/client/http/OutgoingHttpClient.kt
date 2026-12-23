@@ -17,4 +17,8 @@ public class OutgoingResponse(
     public val statusCode: Int,
     public val contentType: String?,
     public val body: ByteArray,
-)
+    public val headers: Map<String, String> = emptyMap(),
+) {
+    /** The value of the response header [name], whatever its case, or null when there is none. */
+    public fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+}

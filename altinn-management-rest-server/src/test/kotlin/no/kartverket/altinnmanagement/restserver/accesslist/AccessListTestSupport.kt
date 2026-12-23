@@ -15,6 +15,7 @@ import no.kartverket.altinnmanagement.restserver.problem.FieldError
 import no.kartverket.altinnmanagement.restserver.problem.ProblemType
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 import java.net.URI
+import java.util.Base64
 
 internal const val ALTINN_LISTS = "https://platform.tt02.altinn.no/resourceregistry/api/v1/access-lists/acme"
 
@@ -29,6 +30,14 @@ internal fun accessList(id: String, name: String = "Kunder", description: String
     createdAt = "2026-11-20T10:15:30.123456+00:00",
     updatedAt = "2026-11-21T08:00:00+00:00",
 )
+
+/** Altinn's weak ETag for version [version] of a list, and the strong one this API gives for it. */
+internal fun altinnETag(version: Int) = "W/${etag(version)}"
+
+internal fun etag(version: Int) = "\"${Base64.getUrlEncoder().withoutPadding().encodeToString("""{"version":"$version"}""".encodeToByteArray())}\""
+
+/** Altinn's answer with the list [body] at version [version]. */
+internal fun taggedList(body: String, version: Int = 7) = response(200, "application/json", body, mapOf("ETag" to altinnETag(version)))
 
 /** Altinn that answers every call with [status] and [body], and keeps what it was sent in [sent]. */
 internal fun altinnAnswering(sent: MutableList<OutgoingRequest>, status: Int, body: String = "") = OutgoingHttpClient { request ->

@@ -512,7 +512,7 @@
         "/api/maskinportenschemas/{id}": {
             "put": {
                 "summary": "Change a MaskinportenSchema",
-                "description": "Replaces the MaskinportenSchema with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type `MaskinportenSchema` can be changed: any other resource gives `404`, as if it did not exist.",
+                "description": "Replaces the MaskinportenSchema with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type `MaskinportenSchema` can be changed: any other resource gives `404`, as if it did not exist. Send the `ETag` from `GET /api/maskinportenschemas/{id}` in `If-Match`, so that a change someone else made since is not overwritten.",
                 "parameters": [
                     {
                         "name": "id",
@@ -523,6 +523,16 @@
                             "type": "string",
                             "pattern": "^[a-z0-9_-]{4,}$"
                         }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "The `ETag` from GET on this path. The change is made only if the object has not changed since. `*` and weak ETags are not accepted.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "\"bWFza2lucG9ydGVuc2NoZW1hLWV4YW1wbGUtZXRhZy0x\""
                     },
                     {
                         "name": "X-Request-ID",
@@ -591,6 +601,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -736,6 +753,64 @@
                             }
                         }
                     },
+                    "412": {
+                        "description": "The MaskinportenSchema has changed since you got the `ETag` in `If-Match`. Nothing was changed. Get it again, make your change and send the new `ETag`.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Stale": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-failed",
+                                            "title": "Precondition failed",
+                                            "status": 412,
+                                            "detail": "It has changed since you got it. Get it again, make your change and send the new ETag"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "`If-Match` is missing or `*`. Nothing was changed.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "MissingIfMatch": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-required",
+                                            "title": "Precondition required",
+                                            "status": 428,
+                                            "detail": "Send If-Match with the ETag from GET on this path"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
                         "description": "This API could not get an answer from Altinn, or a token from Maskinporten. Your request did not cause it, and the resource may or may not have been changed.",
                         "headers": {
@@ -825,6 +900,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -2376,7 +2458,7 @@
         "/api/genericaccessresources/{id}": {
             "put": {
                 "summary": "Change a GenericAccessResource",
-                "description": "Replaces the GenericAccessResource with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner and the access lists, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type `GenericAccessResource` can be changed: any other resource gives `404`, as if it did not exist.",
+                "description": "Replaces the GenericAccessResource with this id in Altinn with the one in the body. Send it whole: a field that is left out is removed. What Altinn has that this API does not show, such as the owner and the access lists, is kept as it is, and so are `status`, `delegable` and `visible`. Only the owner's resources of type `GenericAccessResource` can be changed: any other resource gives `404`, as if it did not exist. Send the `ETag` from `GET /api/genericaccessresources/{id}` in `If-Match`, so that a change someone else made since is not overwritten.",
                 "parameters": [
                     {
                         "name": "id",
@@ -2387,6 +2469,16 @@
                             "type": "string",
                             "pattern": "^[a-z0-9_-]{4,}$"
                         }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "The `ETag` from GET on this path. The change is made only if the object has not changed since. `*` and weak ETags are not accepted.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "\"bWFza2lucG9ydGVuc2NoZW1hLWV4YW1wbGUtZXRhZy0x\""
                     },
                     {
                         "name": "X-Request-ID",
@@ -2452,6 +2544,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -2608,6 +2707,64 @@
                             }
                         }
                     },
+                    "412": {
+                        "description": "The GenericAccessResource has changed since you got the `ETag` in `If-Match`. Nothing was changed. Get it again, make your change and send the new `ETag`.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Stale": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-failed",
+                                            "title": "Precondition failed",
+                                            "status": 412,
+                                            "detail": "It has changed since you got it. Get it again, make your change and send the new ETag"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "`If-Match` is missing or `*`. Nothing was changed.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "MissingIfMatch": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-required",
+                                            "title": "Precondition required",
+                                            "status": 428,
+                                            "detail": "Send If-Match with the ETag from GET on this path"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "502": {
                         "description": "This API could not get an answer from Altinn, or a token from Maskinporten. Your request did not cause it, and the resource may or may not have been changed.",
                         "headers": {
@@ -2697,6 +2854,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -3624,7 +3788,7 @@
         "/api/genericaccessresources/{id}/policy": {
             "put": {
                 "summary": "Set or replace the policy of a GenericAccessResource",
-                "description": "Uploads the policy in the body to Altinn, in place of any policy the resource has, so it both sets and changes a policy. To change one, get it with `GET /api/genericaccessresources/{id}/policy`, change it and put all of it back, since rules left out are removed. A resource cannot be delegated or used until it has a policy, so call this after `POST /api/genericaccessresources`. It only works on the owner's GenericAccessResources.",
+                "description": "Uploads the policy in the body to Altinn, in place of any policy the resource has, so it both sets and changes a policy. To change one, get it with `GET /api/genericaccessresources/{id}/policy`, change it and put all of it back, since rules left out are removed. A resource cannot be delegated or used until it has a policy, so call this after `POST /api/genericaccessresources`. It only works on the owner's GenericAccessResources. To set the first policy, send `If-None-Match: *`. To replace one, send the `ETag` from `GET /api/genericaccessresources/{id}/policy` in `If-Match`, so that a change someone else made since is not overwritten. When GET answers `502` because it cannot show the policy, that answer has the `ETag` too, so the policy can be replaced, but what it has now is then lost.",
                 "parameters": [
                     {
                         "name": "id",
@@ -3635,6 +3799,24 @@
                             "type": "string",
                             "pattern": "^[a-z0-9_-]{4,}$"
                         }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "When the resource has a policy: the `ETag` from GET on this path. The policy is replaced only if it has not changed since. `*` and weak ETags are not accepted.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "\"bWFza2lucG9ydGVuc2NoZW1hLWV4YW1wbGUtZXRhZy0x\""
+                    },
+                    {
+                        "name": "If-None-Match",
+                        "in": "header",
+                        "description": "When the resource has no policy yet: `*`. The policy is set only if it still has none.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "*"
                     },
                     {
                         "name": "X-Request-ID",
@@ -3701,6 +3883,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -3787,6 +3976,72 @@
                                             "title": "Not found",
                                             "status": 404,
                                             "detail": "There is no GenericAccessResource with this id"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "With `If-Match`: the policy has changed since you got its `ETag`, or the resource has no policy. With `If-None-Match: *`: the resource already has a policy. Nothing was changed.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Stale": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-failed",
+                                            "title": "Precondition failed",
+                                            "status": 412,
+                                            "detail": "It has changed since you got it. Get it again, make your change and send the new ETag"
+                                        }
+                                    },
+                                    "PolicyExists": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-failed",
+                                            "title": "Precondition failed",
+                                            "status": 412,
+                                            "detail": "The resource already has a policy. Get it and send its ETag in If-Match"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Neither `If-Match` nor `If-None-Match: *` was sent, or `If-Match` is `*`. Nothing was changed.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "MissingIfMatch": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-required",
+                                            "title": "Precondition required",
+                                            "status": 428,
+                                            "detail": "Send If-Match with the ETag from GET on this path, or If-None-Match: * when the resource has no policy yet"
                                         }
                                     }
                                 }
@@ -3882,6 +4137,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -4005,6 +4267,12 @@
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
                                 "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "Only for `unsupported-policy`: the version of the policy. Send it in `If-Match` to replace the policy.",
                                 "schema": {
                                     "type": "string"
                                 }
@@ -4463,7 +4731,7 @@
         "/api/accesslists/{id}": {
             "put": {
                 "summary": "Change an access list",
-                "description": "Replaces the name and description of the owner's access list with this id in Altinn. Send both: a description that is left out is emptied. The list's members and the resources it is connected to are kept as they are. A list that does not exist gives `404`, and is not created.",
+                "description": "Replaces the name and description of the owner's access list with this id in Altinn. Send both: a description that is left out is emptied. The list's members and the resources it is connected to are kept as they are. A list that does not exist gives `404`, and is not created. Send the `ETag` from `GET /api/accesslists/{id}` in `If-Match`, so that a change someone else made since is not overwritten. The `ETag` is Altinn's version of the list, which Altinn checks as it makes the change. It also changes when the list's members or connected resources change.",
                 "parameters": [
                     {
                         "name": "id",
@@ -4474,6 +4742,16 @@
                             "type": "string",
                             "pattern": "^[a-z0-9_-]{4,}$"
                         }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "The `ETag` from GET on this path. The change is made only if the object has not changed since. `*` and weak ETags are not accepted.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "\"bWFza2lucG9ydGVuc2NoZW1hLWV4YW1wbGUtZXRhZy0x\""
                     },
                     {
                         "name": "X-Request-ID",
@@ -4509,6 +4787,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -4615,6 +4900,64 @@
                                             "title": "Not found",
                                             "status": 404,
                                             "detail": "There is no access list with this id"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "The list, its members or its connected resources have changed since you got the `ETag` in `If-Match`. Nothing was changed. Get it again, make your change and send the new `ETag`.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "Stale": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-failed",
+                                            "title": "Precondition failed",
+                                            "status": 412,
+                                            "detail": "It has changed since you got it. Get it again, make your change and send the new ETag"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "`If-Match` is missing or `*`. Nothing was changed.",
+                        "headers": {
+                            "X-Request-ID": {
+                                "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "MissingIfMatch": {
+                                        "value": {
+                                            "type": "tag:kartverket.no,2026:precondition-required",
+                                            "title": "Precondition required",
+                                            "status": 428,
+                                            "detail": "Send If-Match with the ETag from GET on this path"
                                         }
                                     }
                                 }
@@ -4888,6 +5231,13 @@
                         "headers": {
                             "X-Request-ID": {
                                 "description": "The id of this call in this API's logs: the `X-Request-Id` you sent, or a new one.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version of the object. Send it in `If-Match` to change the object.",
                                 "required": true,
                                 "schema": {
                                     "type": "string"
@@ -6550,7 +6900,7 @@
                 "properties": {
                     "type": {
                         "type": "string",
-                        "description": "What went wrong, as a name that does not change, so your code can rely on it.\n\n- `tag:kartverket.no,2026:validation-error` (400): one or more fields are missing or invalid. `errors` lists all of\n  them.\n- `tag:kartverket.no,2026:malformed-request` (400): the request could not be read, for example a body that is not\n  valid JSON, a field with the wrong type, or a `Content-Type` that is not `application/json`.\n- `tag:kartverket.no,2026:upstream-rejected` (400): the values passed this API's checks, but Altinn rejected them.\n- `tag:kartverket.no,2026:not-found` (404): there is nothing at this path: no endpoint, or no MaskinportenSchema,\n  GenericAccessResource or access list with this id.\n- `tag:kartverket.no,2026:method-not-allowed` (405): the endpoint at this path does not accept this HTTP method.\n- `tag:kartverket.no,2026:conflict` (409): the request clashes with what Altinn has, for example a resource or\n  access list id that is taken.\n- `tag:kartverket.no,2026:upstream-error` (502): this API could not get a usable answer from Altinn, or from the\n  service that says which resources and scopes the calling app has access to. Your request did not cause it.\n- `tag:kartverket.no,2026:unsupported-policy` (502): the policy in Altinn has parts this API cannot show, such as a\n  rule with a condition. Asking again gives the same answer until the policy in Altinn is replaced.\n- `tag:kartverket.no,2026:internal-error` (500): an unexpected error in this API.",
+                        "description": "What went wrong, as a name that does not change, so your code can rely on it.\n\n- `tag:kartverket.no,2026:validation-error` (400): one or more fields are missing or invalid. `errors` lists all of\n  them.\n- `tag:kartverket.no,2026:malformed-request` (400): the request could not be read, for example a body that is not\n  valid JSON, a field with the wrong type, or a `Content-Type` that is not `application/json`.\n- `tag:kartverket.no,2026:upstream-rejected` (400): the values passed this API's checks, but Altinn rejected them.\n- `tag:kartverket.no,2026:not-found` (404): there is nothing at this path: no endpoint, or no MaskinportenSchema,\n  GenericAccessResource or access list with this id.\n- `tag:kartverket.no,2026:method-not-allowed` (405): the endpoint at this path does not accept this HTTP method.\n- `tag:kartverket.no,2026:conflict` (409): the request clashes with what Altinn has, for example a resource or\n  access list id that is taken.\n- `tag:kartverket.no,2026:precondition-failed` (412): the object has changed since you got its ETag. Nothing was\n  changed. Get it again, make your change and send the new ETag in `If-Match`.\n- `tag:kartverket.no,2026:precondition-required` (428): the request needs `If-Match` with the ETag from GET on the\n  same path. Nothing was changed.\n- `tag:kartverket.no,2026:upstream-error` (502): this API could not get a usable answer from Altinn, or from the\n  service that says which resources and scopes the calling app has access to. Your request did not cause it.\n- `tag:kartverket.no,2026:unsupported-policy` (502): the policy in Altinn has parts this API cannot show, such as a\n  rule with a condition. Asking again gives the same answer until the policy in Altinn is replaced. The response has\n  its `ETag`, so you can replace it with a PUT, but what it has now is then lost.\n- `tag:kartverket.no,2026:internal-error` (500): an unexpected error in this API.",
                         "enum": [
                             "tag:kartverket.no,2026:validation-error",
                             "tag:kartverket.no,2026:malformed-request",
@@ -6558,6 +6908,8 @@
                             "tag:kartverket.no,2026:not-found",
                             "tag:kartverket.no,2026:method-not-allowed",
                             "tag:kartverket.no,2026:conflict",
+                            "tag:kartverket.no,2026:precondition-failed",
+                            "tag:kartverket.no,2026:precondition-required",
                             "tag:kartverket.no,2026:upstream-error",
                             "tag:kartverket.no,2026:unsupported-policy",
                             "tag:kartverket.no,2026:internal-error"

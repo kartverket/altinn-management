@@ -16,6 +16,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class GenericAccessResourcePolicyTest {
@@ -192,7 +194,7 @@ class GenericAccessResourcePolicyTest {
         val description = "--AltinnManagementPolicyBoundary" + "-".repeat(100)
         val rule = PolicyRule(listOf(listOf(eksplisitt)), listOf("read"), description = description)
 
-        assertTrue(client.setGenericAccessResourcePolicy(ResourceId.of("acme-matrikkel-brukernavn"), GenericAccessResourcePolicy(rules = listOf(rule))))
+        assertNotNull(client.setGenericAccessResourcePolicy(ResourceId.of("acme-matrikkel-brukernavn"), GenericAccessResourcePolicy(rules = listOf(rule))))
 
         val put = sent.single { it.method == HttpMethod.PUT }
         val boundary = put.headers.getValue("Content-Type").removePrefix("multipart/form-data; boundary=")
@@ -284,6 +286,24 @@ class GenericAccessResourcePolicyTest {
             assertFailsWith<UnsupportedPolicyException>(name) { read(written.replace(old, new)) }
         }
         assertFailsWith<UnsupportedPolicyException> { read("Unable to find requested policy") }
+    }
+
+    @Test
+    fun `gives a policy it cannot hold the ETag of its file, which changes with any byte`(): Unit = runBlocking {
+        val resourceId = ResourceId.of("acme-matrikkel-brukernavn")
+        fun client(policy: String) = ResourceRegistryClient(
+            AltinnEnvironment.TT02.platformBaseUrl,
+            OutgoingHttpClient { request ->
+                if (request.url.path.endsWith("/policy")) response(200, "text/xml", policy) else response(200, "application/json", resourceJson("GenericAccessResource"))
+            },
+            testOwner,
+        )
+
+        val etag = client("<other />").getGenericAccessResourcePolicyETag(resourceId)
+
+        assertNotNull(etag)
+        assertEquals(etag, assertFailsWith<UnsupportedPolicyException> { client("<other />").getGenericAccessResourcePolicy(resourceId) }.etag)
+        assertNotEquals(etag, client("<other/>").getGenericAccessResourcePolicyETag(resourceId))
     }
 
     private fun subjectAnyOf(role: String) = """

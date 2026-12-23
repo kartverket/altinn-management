@@ -42,6 +42,7 @@ public class JavaOutgoingHttpClient(
             statusCode = response.statusCode(),
             contentType = response.headers().firstValue("Content-Type").orElse(null),
             body = response.body(),
+            headers = response.headers().map().mapValues { (_, values) -> values.joinToString(", ") },
         )
     }
 }

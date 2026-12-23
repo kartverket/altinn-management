@@ -26,6 +26,8 @@ import no.kartverket.altinnmanagement.restserver.filtering.CLIENT_CERTIFICATE_HE
 import no.kartverket.altinnmanagement.restserver.problem.ErrorResponse
 import no.kartverket.altinnmanagement.restserver.problem.FieldError
 import no.kartverket.altinnmanagement.restserver.problem.ProblemType
+import no.kartverket.altinnmanagement.restserver.problem.REQUIRE_IF_MATCH
+import no.kartverket.altinnmanagement.restserver.problem.STALE_ETAG
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 
 private val openApiJson = Json { prettyPrint = true }
@@ -91,6 +93,44 @@ internal fun Headers.Builder.requestId() = header(HttpHeaders.XRequestId) {
     schema = JsonSchema(type = JsonType.STRING)
 }
 
+internal fun Parameters.Builder.ifMatch() {
+    header(HttpHeaders.IfMatch) {
+        required = true
+        description = "The `ETag` from GET on this path. The change is made only if the object has not changed since. " +
+            "`*` and weak ETags are not accepted."
+        schema = JsonSchema(type = JsonType.STRING)
+        example = GenericElement(EXAMPLE_ETAG)
+    }
+}
+
+internal fun Parameters.Builder.ifMatchOrIfNoneMatch() {
+    header(HttpHeaders.IfMatch) {
+        description = "When the resource has a policy: the `ETag` from GET on this path. The policy is replaced only " +
+            "if it has not changed since. `*` and weak ETags are not accepted."
+        schema = JsonSchema(type = JsonType.STRING)
+        example = GenericElement(EXAMPLE_ETAG)
+    }
+    header(HttpHeaders.IfNoneMatch) {
+        description = "When the resource has no policy yet: `*`. The policy is set only if it still has none."
+        schema = JsonSchema(type = JsonType.STRING)
+        example = GenericElement("*")
+    }
+}
+
+internal fun Headers.Builder.etag() = header(HttpHeaders.ETag) {
+    description = "The version of the object. Send it in `If-Match` to change the object."
+    required = true
+    schema = JsonSchema(type = JsonType.STRING)
+}
+
+internal fun Headers.Builder.unsupportedPolicyETag() = header(HttpHeaders.ETag) {
+    description = "Only for `unsupported-policy`: the version of the policy. Send it in `If-Match` to replace the policy."
+    required = false
+    schema = JsonSchema(type = JsonType.STRING)
+}
+
+private const val EXAMPLE_ETAG = "\"bWFza2lucG9ydGVuc2NoZW1hLWV4YW1wbGUtZXRhZy0x\""
+
 internal const val ACCESS_LIST_MODE_DESCRIPTION = "Turns access lists on or off for the resource, and keeps the rest " +
     "of it as it is in Altinn. While they are `Enabled`, Altinn gives access only to organisations on one of the " +
     "resource's connected access lists, and never to a person on their own behalf. With no list connected, no one " +
@@ -120,11 +160,28 @@ internal fun Responses.Builder.conflict(
     listOf("Conflict" to ErrorResponse.of(ProblemType.CONFLICT, HttpStatusCode.Conflict, detail)),
 )
 
-internal fun Responses.Builder.badGateway(description: String, vararg examples: Pair<String, ErrorResponse>) = problem(
+internal fun Responses.Builder.preconditionFailed(description: String, vararg examples: Pair<String, ErrorResponse>) = problem(
+    HttpStatusCode.PreconditionFailed,
+    description,
+    listOf("Stale" to ErrorResponse.of(ProblemType.PRECONDITION_FAILED, HttpStatusCode.PreconditionFailed, STALE_ETAG)) + examples,
+)
+
+internal fun Responses.Builder.preconditionRequired(description: String, detail: String = REQUIRE_IF_MATCH) = problem(
+    HttpStatusCode.PreconditionRequired,
+    description,
+    listOf("MissingIfMatch" to ErrorResponse.of(ProblemType.PRECONDITION_REQUIRED, HttpStatusCode.PreconditionRequired, detail)),
+)
+
+internal fun Responses.Builder.badGateway(
+    description: String,
+    vararg examples: Pair<String, ErrorResponse>,
+    extraHeaders: Headers.Builder.() -> Unit = {},
+) = problem(
     HttpStatusCode.BadGateway,
     description,
     listOf("UpstreamError" to ErrorResponse.of(ProblemType.UPSTREAM_ERROR, HttpStatusCode.BadGateway, "The call to Altinn failed")) +
         examples,
+    extraHeaders,
 )
 
 internal fun Responses.Builder.internalError() = problem(
@@ -133,10 +190,18 @@ internal fun Responses.Builder.internalError() = problem(
     listOf("InternalError" to ErrorResponse.of(ProblemType.INTERNAL_ERROR, HttpStatusCode.InternalServerError)),
 )
 
-private fun Responses.Builder.problem(status: HttpStatusCode, description: String, examples: List<Pair<String, ErrorResponse>>) {
+private fun Responses.Builder.problem(
+    status: HttpStatusCode,
+    description: String,
+    examples: List<Pair<String, ErrorResponse>>,
+    extraHeaders: Headers.Builder.() -> Unit = {},
+) {
     status {
         this.description = description
-        headers { requestId() }
+        headers {
+            requestId()
+            extraHeaders()
+        }
         ContentType.Application.ProblemJson {
             schema = jsonSchema<ErrorResponse>()
             examples.forEach { (name, value) -> example(name, value) }

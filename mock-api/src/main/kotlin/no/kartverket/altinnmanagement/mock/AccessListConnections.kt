@@ -27,9 +27,10 @@ class AccessListConnections {
 
     /**
      * Connects the list [id] to [resource] for [actions], or gives a connection that is there these actions in place of
-     * its own. Like Altinn, a connection whose actions are the same is left as it was.
+     * its own, and returns the connection and whether it changed. Like Altinn, a connection whose actions are the same
+     * is left as it was.
      */
-    fun upsert(id: String, resource: String, actions: Set<String>): JsonObject = synchronized(this) {
+    fun upsert(id: String, resource: String, actions: Set<String>): Pair<JsonObject, Boolean> = synchronized(this) {
         val list = connections.getOrPut(id) { TreeMap() }
         val now = altinnTimestamp()
         val old = list[resource]
@@ -39,7 +40,7 @@ class AccessListConnections {
             else -> Connection(actions, old.createdAt, now)
         }
         list[resource] = connection
-        json(resource, connection, withActions = true)
+        json(resource, connection, withActions = true) to (connection !== old)
     }
 
     /** Removes the connection and gives it as it was, or null when the list has none to [resource]. */

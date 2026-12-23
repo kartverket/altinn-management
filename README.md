@@ -158,6 +158,23 @@ Every call gets a request id: the caller's `X-Request-Id` header, or a new UUID 
 The server logs it on every line of the call as `request_id`, and sends it back in the response's `X-Request-Id`
 header, so a caller can tell us which call to look for.
 
+A PUT that replaces what you have read must say which version it replaces, so that two callers do not overwrite each
+other's changes. This holds for `PUT /api/maskinportenschemas/{id}`, `PUT /api/genericaccessresources/{id}`,
+`PUT /api/genericaccessresources/{id}/policy` and `PUT /api/accesslists/{id}`. GET on the same path answers with an
+`ETag` header: send it back in `If-Match`. Without `If-Match` the server answers `428`, and when the object has changed
+since, `412`. In both cases nothing is changed. A PUT that succeeds answers with the new `ETag`. A GenericAccessResource
+that has no policy yet has no `ETag` for it, so its first policy is sent with `If-None-Match: *` instead.
+
+An access list's `ETag` is Altinn's version of it, and Altinn checks it as it makes the change, so no change made in
+between is lost. It also changes when the list's members or connected resources change. Altinn has no versions for
+resources and policies, so their `ETag` is a hash: of what GET gives for a resource, and of the XACML file in Altinn for
+a policy. The server compares it just before it writes. A change someone makes in Altinn in that short gap can still be
+overwritten.
+
+A policy made outside this API, such as in Altinn Studio, can have parts this API cannot show. GET then answers `502`
+with the type `tag:kartverket.no,2026:unsupported-policy`, and with the policy's `ETag`. To replace the policy, send
+that `ETag` in `If-Match`. What the policy had is then lost, so look at it in Altinn first.
+
 The server's errors follow Problem Details ([RFC 9457](https://www.rfc-editor.org/info/rfc9457/)). They are sent as
 `application/problem+json`. Their `type` is a name that says what went wrong, like `tag:kartverket.no,2026:not-found`,
 and your code can rely on it. A validation error has an `errors` list that names the fields that failed.

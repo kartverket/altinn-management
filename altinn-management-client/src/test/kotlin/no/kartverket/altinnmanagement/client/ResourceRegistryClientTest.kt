@@ -86,8 +86,9 @@ class ResourceRegistryClientTest {
         { withdrawGenericAccessResource(it) },
         { restoreGenericAccessResource(it, delegable = true) },
         { setGenericAccessResourceAccessListMode(it, AccessListMode.ENABLED) },
-        { setGenericAccessResourcePolicy(it, policy).takeIf { set -> set } },
+        { setGenericAccessResourcePolicy(it, policy) },
         { getGenericAccessResourcePolicy(it) },
+        { getGenericAccessResourcePolicyETag(it) },
     )
 
     private fun assertNothingChanged() = assertTrue(sent.all { it.method == HttpMethod.GET }, "Altinn was changed: $sent")

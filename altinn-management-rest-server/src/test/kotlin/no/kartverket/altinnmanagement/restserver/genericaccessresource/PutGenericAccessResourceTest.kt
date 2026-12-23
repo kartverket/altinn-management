@@ -1,9 +1,13 @@
 package no.kartverket.altinnmanagement.restserver.genericaccessresource
 
+import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
@@ -22,17 +26,22 @@ import no.kartverket.altinnmanagement.restserver.MultilingualText
 import no.kartverket.altinnmanagement.restserver.TEST_TOKEN
 import no.kartverket.altinnmanagement.restserver.assertProblem
 import no.kartverket.altinnmanagement.restserver.errorResponse
+import no.kartverket.altinnmanagement.restserver.etagOf
 import no.kartverket.altinnmanagement.restserver.genericAccessResourceNotFound
 import no.kartverket.altinnmanagement.restserver.problem.ErrorResponse
 import no.kartverket.altinnmanagement.restserver.problem.FieldError
 import no.kartverket.altinnmanagement.restserver.problem.ProblemType
+import no.kartverket.altinnmanagement.restserver.problem.STALE_ETAG
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 import no.kartverket.altinnmanagement.restserver.testServer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private const val CURRENT = "current"
 
 class PutGenericAccessResourceTest {
 
@@ -76,11 +85,25 @@ class PutGenericAccessResourceTest {
 
     private val withoutDelegationDescription = requiredOnly.replace(Regex(""",\s*"delegationDescription": \{[^}]*\}"""), "")
 
-    private suspend fun ApplicationTestBuilder.put(body: String, path: String = this@PutGenericAccessResourceTest.path) =
-        client.put(path) {
+    // CURRENT sends the ETag a GET gives at the time, or one that matches nothing when the GET gives none; null sends no If-Match
+    private suspend fun ApplicationTestBuilder.put(
+        body: String,
+        path: String = this@PutGenericAccessResourceTest.path,
+        ifMatch: String? = CURRENT,
+    ): HttpResponse {
+        val etag = if (ifMatch == CURRENT) currentETag(path) else ifMatch
+        return client.put(path) {
             contentType(ContentType.Application.Json)
+            etag?.let { header(HttpHeaders.IfMatch, it) }
             setBody(body)
         }
+    }
+
+    private suspend fun ApplicationTestBuilder.currentETag(path: String = this@PutGenericAccessResourceTest.path): String {
+        val etag = client.get(path).headers[HttpHeaders.ETag] ?: "\"none\""
+        sent.clear()
+        return etag
+    }
 
     private val puts get() = sent.filter { it.method == HttpMethod.PUT }
 
@@ -309,4 +332,34 @@ class PutGenericAccessResourceTest {
 
             assertTrue(puts.isEmpty(), "A resource was put: $puts")
         }
+
+    @Test
+    fun `gives 412 for an ETag that is not current, without writing to Altinn`() = testServer(altinn()) {
+        put(body, ifMatch = "\"stale\"").assertProblem(
+            ErrorResponse.of(ProblemType.PRECONDITION_FAILED, HttpStatusCode.PreconditionFailed, STALE_ETAG),
+        )
+
+        assertTrue(puts.isEmpty(), "A resource was put: $puts")
+    }
+
+    @Test
+    fun `answers with the new ETag, which a GET right after gives too`() {
+        var stored = genericAccessResource
+        val altinn = OutgoingHttpClient { request ->
+            if (request.method == HttpMethod.PUT) stored = request.body!!.decodeToString()
+            response(200, "application/json; charset=utf-8", if (request.method == HttpMethod.GET) stored else "")
+        }
+        testServer(altinn) {
+            val before = currentETag()
+            val response = put(body, ifMatch = before)
+            val etag = response.headers[HttpHeaders.ETag]
+
+            assertEquals(
+                etagOf(Json.decodeFromString(GenericAccessResource.serializer(), response.bodyAsText())),
+                etag,
+            )
+            assertEquals(etag, currentETag())
+            assertNotEquals(before, etag)
+        }
+    }
 }

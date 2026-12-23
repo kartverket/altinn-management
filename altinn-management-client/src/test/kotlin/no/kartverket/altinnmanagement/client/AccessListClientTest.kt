@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import no.kartverket.altinnmanagement.client.auth.AccessToken
 import no.kartverket.altinnmanagement.client.auth.AccessTokenProvider
 import no.kartverket.altinnmanagement.client.exception.AccessListAlreadyExistsException
+import no.kartverket.altinnmanagement.client.exception.AccessListChangedException
 import no.kartverket.altinnmanagement.client.exception.AltinnException
 import no.kartverket.altinnmanagement.client.exception.AltinnRejectedException
 import no.kartverket.altinnmanagement.client.exception.InvalidPageTokenException
@@ -14,6 +15,7 @@ import no.kartverket.altinnmanagement.client.http.OutgoingResponse
 import no.kartverket.altinnmanagement.client.support.recording
 import no.kartverket.altinnmanagement.client.support.response
 import no.kartverket.altinnmanagement.client.support.testOwner
+import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -58,6 +60,15 @@ class AccessListClientTest {
 
     private fun json(status: Int, body: String) = response(status, "application/json", body)
 
+    // Altinn's ETag for a list is weak, and the client gives it as the strong one with the same tag
+    private fun tagged(body: String, version: Int = 7) =
+        response(200, "application/json", body, mapOf("etag" to "W/\"${tag(version)}\""))
+
+    private fun tag(version: Int) = Base64.getUrlEncoder().withoutPadding()
+        .encodeToString("""{"version":"$version"}""".encodeToByteArray())
+
+    private val etag = "\"${tag(7)}\""
+
     private val kvNy = AccessList(
         accessListId = "acme-ny",
         urn = "urn:altinn:access-list:acme:acme-ny",
@@ -70,7 +81,7 @@ class AccessListClientTest {
     // Every way of changing a list, so that each can be checked for what they share
     private val writes: List<suspend ResourceRegistryClient.() -> Any?> = listOf(
         { createAccessList("acme-ny", "Ny", null) },
-        { updateAccessList("acme-ny", "Ny", null) },
+        { updateAccessList("acme-ny", "Ny", null, etag) },
         { deleteAccessList("acme-ny") },
         { connectAccessList("acme-ny", geonorge, emptyList()) },
         { disconnectAccessList("acme-ny", geonorge) },
@@ -163,22 +174,52 @@ class AccessListClientTest {
     }
 
     @Test
-    fun `changes a list with PUT, telling Altinn to take it only when it has the list, and empties a left out description`(): Unit =
+    fun `changes a list with PUT, sending its ETag as the weak one Altinn gave, and empties a left out description`(): Unit =
         runBlocking {
-            val list = client { json(200, list("acme-ny")) }.updateAccessList("acme-ny", "Ny", null)
+            val list = client { tagged(list("acme-ny"), version = 8) }.updateAccessList("acme-ny", "Ny", null, etag)
 
-            assertEquals(kvNy, list)
+            assertEquals(Versioned(kvNy, "\"${tag(8)}\""), list)
             val request = sent.single()
             assertEquals(HttpMethod.PUT, request.method)
             assertEquals("$lists/acme-ny", request.url.toString())
-            assertEquals("*", request.headers["If-Match"])
+            assertEquals("W/\"${tag(7)}\"", request.headers["If-Match"])
             assertEquals(null, request.headers["If-None-Match"])
             assertEquals("""{"name":"Ny","description":""}""", request.body!!.decodeToString())
         }
 
     @Test
     fun `changes no list when Altinn has none with the id`(): Unit = runBlocking {
-        assertNull(client { json(412, "") }.updateAccessList("acme-ny", "Ny", null))
+        val client = client { request -> if (request.method == HttpMethod.PUT) json(412, "") else json(404, "") }
+
+        assertNull(client.updateAccessList("acme-ny", "Ny", null, etag))
+        assertEquals(listOf(HttpMethod.PUT, HttpMethod.GET), sent.map { it.method })
+    }
+
+    @Test
+    fun `fails to change a list that is another version than its ETag names`(): Unit = runBlocking {
+        val client = client { request -> if (request.method == HttpMethod.PUT) json(412, "") else tagged(list("acme-ny"), version = 8) }
+
+        val e = assertFailsWith<AccessListChangedException> { client.updateAccessList("acme-ny", "Ny", null, etag) }
+
+        assertEquals("acme-ny", e.accessListId)
+    }
+
+    @Test
+    fun `takes an ETag Altinn cannot read for another version`(): Unit = runBlocking {
+        val invalid = json(400, """{"title":"One or more validation errors occurred.","status":400,"errors":{"conditions":["Invalid If-Match header. Invalid etag."]}}""")
+        val client = client { request -> if (request.method == HttpMethod.PUT) invalid else tagged(list("acme-ny")) }
+
+        assertFailsWith<AccessListChangedException> { client.updateAccessList("acme-ny", "Ny", null, "\"stale\"") }
+    }
+
+    @Test
+    fun `sends no If-Match that is not a strong ETag, and takes it for another version`(): Unit = runBlocking {
+        val client = client { tagged(list("acme-ny")) }
+
+        for (ifMatch in listOf("*", "W/$etag", tag(7))) {
+            assertFailsWith<AccessListChangedException>(ifMatch) { client.updateAccessList("acme-ny", "Ny", null, ifMatch) }
+        }
+        assertTrue(sent.all { it.method == HttpMethod.GET }, sent.toString())
     }
 
     @Test
@@ -199,9 +240,9 @@ class AccessListClientTest {
 
     @Test
     fun `keeps the id of a list to change in one path segment`(): Unit = runBlocking {
-        val client = client { json(200, list("acme-ny")) }
+        val client = client { tagged(list("acme-ny")) }
         client.createAccessList("a/b c", "Ny", null)
-        client.updateAccessList("a/b c", "Ny", null)
+        client.updateAccessList("a/b c", "Ny", null, etag)
         client.deleteAccessList("a/b c")
 
         assertEquals(List(3) { "$lists/a%2Fb%20c" }, sent.map { it.url.toString() })
@@ -326,8 +367,8 @@ class AccessListClientTest {
     }
 
     @Test
-    fun `gives a list as Altinn has it`(): Unit = runBlocking {
-        val list = client { json(200, list("acme-matrikkel-kunder")) }.getAccessList("acme-matrikkel-kunder")
+    fun `gives a list as Altinn has it, with its ETag as a strong one`(): Unit = runBlocking {
+        val list = client { tagged(list("acme-matrikkel-kunder")) }.getAccessList("acme-matrikkel-kunder")
 
         val expected = AccessList(
             accessListId = "acme-matrikkel-kunder",
@@ -337,8 +378,14 @@ class AccessListClientTest {
             createdAt = "2026-11-20T10:15:30.123456+00:00",
             updatedAt = "2026-11-21T08:00:00+00:00",
         )
-        assertEquals(expected, list)
+        assertEquals(Versioned(expected, etag), list)
         assertEquals("$lists/acme-matrikkel-kunder", sent.single().url.toString())
+    }
+
+    @Test
+    fun `fails when Altinn gives a list without an ETag`(): Unit = runBlocking {
+        assertFailsWith<AltinnException> { client { json(200, list("acme-ny")) }.getAccessList("acme-ny") }
+        assertFailsWith<AltinnException> { client { json(200, list("acme-ny")) }.updateAccessList("acme-ny", "Ny", null, etag) }
     }
 
     @Test

@@ -21,6 +21,18 @@ class AccessLists(
     // The server answers requests in parallel, so every read and write of the lists holds the lock
     private val lists = TreeMap(lists.associateBy { it.getValue("identifier").jsonPrimitive.content })
 
+    // Altinn's version of a list is the id of the last event on it, from a sequence all lists share
+    private var lastEvent = 0L
+    private val versions = this.lists.keys.associateWithTo(mutableMapOf()) { ++lastEvent }
+
+    /** The version of the list [id], or null when there is no such list. */
+    fun version(id: String): Long? = synchronized(this) { versions[id] }
+
+    /** Gives the list [id] a new version, as Altinn does for each change to its members or connections. */
+    fun changed(id: String) {
+        synchronized(this) { if (id in versions) versions[id] = ++lastEvent }
+    }
+
     /** The list [id]. The id must match exactly, case included. */
     fun get(id: String): JsonObject? = synchronized(this) { lists[id] }
 
@@ -32,14 +44,16 @@ class AccessLists(
     }
 
     /**
-     * Creates the list [id] of [owner], or replaces its name and description, and returns it. Returns null and changes
-     * nothing when the list is missing and [create] is false, or is there and [update] is false.
+     * Creates the list [id] of [owner], or replaces its name and description, and returns it with its version. Returns
+     * null and changes nothing when [allows] is false for the list's version, which is null when it is missing. Like
+     * Altinn, a list whose name and description are the same is left as it was, version included.
      */
-    fun put(owner: String, id: String, name: String, description: String, create: Boolean, update: Boolean): JsonObject? {
+    fun put(owner: String, id: String, name: String, description: String, allows: (Long?) -> Boolean): Pair<JsonObject, Long>? {
         val now = altinnTimestamp()
         synchronized(this) {
             val old = lists[id]
-            if (if (old == null) !create else !update) return null
+            if (!allows(versions[id])) return null
+            if (old != null && old.text("name") == name && old.text("description") == description) return old to versions.getValue(id)
             val list = buildJsonObject {
                 put("urn", "urn:altinn:access-list:$owner:$id")
                 put("identifier", id)
@@ -49,12 +63,15 @@ class AccessLists(
                 put("updatedAt", now)
             }
             lists[id] = list
-            return list
+            versions[id] = ++lastEvent
+            return list to versions.getValue(id)
         }
     }
 
+    private fun JsonObject.text(field: String) = get(field)?.jsonPrimitive?.content
+
     /** Deletes the list [id], its members and its connections, and returns the list as it was, or null when there was none. */
-    fun delete(id: String): JsonObject? = synchronized(this) { lists.remove(id) }?.also {
+    fun delete(id: String): JsonObject? = synchronized(this) { lists.remove(id)?.also { versions.remove(id) } }?.also {
         members.clear(id)
         connections.clear(id)
     }

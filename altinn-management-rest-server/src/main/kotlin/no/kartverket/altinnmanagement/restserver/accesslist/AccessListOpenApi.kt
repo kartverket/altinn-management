@@ -13,15 +13,19 @@ import no.kartverket.altinnmanagement.restserver.badGateway
 import no.kartverket.altinnmanagement.restserver.badRequest
 import no.kartverket.altinnmanagement.restserver.clientCertificate
 import no.kartverket.altinnmanagement.restserver.conflict
+import no.kartverket.altinnmanagement.restserver.etag
 import no.kartverket.altinnmanagement.restserver.example
 import no.kartverket.altinnmanagement.restserver.filteringErrorExample
 import no.kartverket.altinnmanagement.restserver.idPath
+import no.kartverket.altinnmanagement.restserver.ifMatch
 import no.kartverket.altinnmanagement.restserver.internalError
 import no.kartverket.altinnmanagement.restserver.invalidIdExample
 import no.kartverket.altinnmanagement.restserver.invalidResourceId
 import no.kartverket.altinnmanagement.restserver.malformedBodyExample
 import no.kartverket.altinnmanagement.restserver.missingClientCertificateExample
 import no.kartverket.altinnmanagement.restserver.notFound
+import no.kartverket.altinnmanagement.restserver.preconditionFailed
+import no.kartverket.altinnmanagement.restserver.preconditionRequired
 import no.kartverket.altinnmanagement.restserver.problem.FieldError
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 import no.kartverket.altinnmanagement.restserver.problem.invalidPageToken
@@ -101,7 +105,10 @@ internal val accessListGetOperation: Operation.Builder.() -> Unit = {
     responses {
         HttpStatusCode.OK {
             description = "The access list."
-            headers { requestId() }
+            headers {
+                requestId()
+                etag()
+            }
             ContentType.Application.Json {
                 schema = jsonSchema<AccessList>()
                 example("AccessList", exampleAccessList)
@@ -197,10 +204,14 @@ internal val accessListPutOperation: Operation.Builder.() -> Unit = {
     summary = "Change an access list"
     description = "Replaces the name and description of the owner's access list with this id in Altinn. Send both: " +
         "a description that is left out is emptied. The list's members and the resources it is connected to are kept " +
-        "as they are. A list that does not exist gives `404`, and is not created."
+        "as they are. A list that does not exist gives `404`, and is not created. Send the `ETag` from " +
+        "`GET /api/accesslists/{id}` in `If-Match`, so that a change someone else made since is not overwritten. The " +
+        "`ETag` is Altinn's version of the list, which Altinn checks as it makes the change. It also changes when the " +
+        "list's members or connected resources change."
 
     parameters {
         accessListIdPath()
+        ifMatch()
         requestId()
     }
 
@@ -215,7 +226,10 @@ internal val accessListPutOperation: Operation.Builder.() -> Unit = {
     responses {
         HttpStatusCode.OK {
             description = "The list as Altinn has it after the change."
-            headers { requestId() }
+            headers {
+                requestId()
+                etag()
+            }
             ContentType.Application.Json {
                 schema = jsonSchema<AccessList>()
                 example("AccessList", exampleAccessList)
@@ -232,6 +246,13 @@ internal val accessListPutOperation: Operation.Builder.() -> Unit = {
         )
 
         notFound("The owner has no access list with this id in Altinn.", "There is no access list with this id")
+
+        preconditionFailed(
+            "The list, its members or its connected resources have changed since you got the `ETag` in `If-Match`. " +
+                "Nothing was changed. Get it again, make your change and send the new `ETag`.",
+        )
+
+        preconditionRequired("`If-Match` is missing or `*`. Nothing was changed.")
 
         badGateway(
             "This API could not get an answer from Altinn, or a token from Maskinporten. Your request " +

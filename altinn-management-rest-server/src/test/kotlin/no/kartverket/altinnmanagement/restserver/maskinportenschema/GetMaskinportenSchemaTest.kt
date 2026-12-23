@@ -19,6 +19,7 @@ import no.kartverket.altinnmanagement.restserver.ContactPoint
 import no.kartverket.altinnmanagement.restserver.Keyword
 import no.kartverket.altinnmanagement.restserver.MultilingualText
 import no.kartverket.altinnmanagement.restserver.assertProblem
+import no.kartverket.altinnmanagement.restserver.etagOf
 import no.kartverket.altinnmanagement.restserver.maskinportenSchemaNotFound
 import no.kartverket.altinnmanagement.restserver.problem.ErrorResponse
 import no.kartverket.altinnmanagement.restserver.problem.FieldError
@@ -161,5 +162,12 @@ class GetMaskinportenSchemaTest {
 
         response.assertProblem(upstreamError)
         assertFalse("Connection refused" in response.bodyAsText())
+    }
+
+    @Test
+    fun `answers with an ETag that is a hash of the body`() = testServer(altinn()) {
+        val response = client.get("/api/maskinportenschemas/acme-matrikkel-brukernavn")
+
+        assertEquals(etagOf(response.maskinportenSchema()), response.headers[HttpHeaders.ETag])
     }
 }

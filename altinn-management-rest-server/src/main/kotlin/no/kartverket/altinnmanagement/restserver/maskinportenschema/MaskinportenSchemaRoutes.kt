@@ -12,12 +12,15 @@ import io.ktor.server.routing.put
 import io.ktor.utils.io.ExperimentalKtorApi
 import no.kartverket.altinnmanagement.client.ResourceRegistryClient
 import no.kartverket.altinnmanagement.restserver.accessListMode
+import no.kartverket.altinnmanagement.restserver.checkIfMatch
 import no.kartverket.altinnmanagement.restserver.clientCertificate
 import no.kartverket.altinnmanagement.restserver.filtering.CLIENT_CERTIFICATE_HEADER
 import no.kartverket.altinnmanagement.restserver.filtering.ExternalFiltering
 import no.kartverket.altinnmanagement.restserver.filtering.allowedBy
 import no.kartverket.altinnmanagement.restserver.problem.ResourceNotFoundException
+import no.kartverket.altinnmanagement.restserver.requireIfMatch
 import no.kartverket.altinnmanagement.restserver.resourceId
+import no.kartverket.altinnmanagement.restserver.respondWithETag
 
 @OptIn(ExperimentalKtorApi::class)
 internal fun Route.maskinportenSchemas(client: ResourceRegistryClient, externalFiltering: ExternalFiltering) {
@@ -40,15 +43,18 @@ internal fun Route.maskinportenSchemas(client: ResourceRegistryClient, externalF
     get("/api/maskinportenschemas/{id}") {
         val id = resourceId("id", call.pathParameters["id"]!!)
         val schema = client.getMaskinportenSchema(id) ?: throw ResourceNotFoundException("MaskinportenSchema")
-        call.respond(MaskinportenSchema.from(schema))
+        call.respondWithETag(MaskinportenSchema.from(schema))
     }.describe(maskinportenSchemaGetOperation)
 
     put("/api/maskinportenschemas/{id}") {
         val id = resourceId("id", call.pathParameters["id"]!!)
         val content = maskinportenSchemaContent(id, call.maskinportenSchemaRequest())
-        val schema = client.updateMaskinportenSchema(id) { content(it.delegable) }
-            ?: throw ResourceNotFoundException("MaskinportenSchema")
-        call.respond(MaskinportenSchema.from(schema))
+        val ifMatch = call.requireIfMatch()
+        val schema = client.updateMaskinportenSchema(id) { current ->
+            checkIfMatch(ifMatch, MaskinportenSchema.from(current))
+            content(current.delegable)
+        } ?: throw ResourceNotFoundException("MaskinportenSchema")
+        call.respondWithETag(MaskinportenSchema.from(schema))
     }.describe(maskinportenSchemaPutOperation)
 
     put("/api/maskinportenschemas/{id}/withdraw") {

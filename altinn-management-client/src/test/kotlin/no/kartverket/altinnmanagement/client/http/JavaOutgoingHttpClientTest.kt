@@ -109,6 +109,24 @@ class JavaOutgoingHttpClientTest {
     }
 
     @Test
+    fun `gives the response headers whatever the case of their names`() {
+        serving(
+            { exchange ->
+                exchange.responseHeaders.add("ETag", "W/\"eyJ2ZXJzaW9uIjoiNyJ9\"")
+                exchange.sendResponseHeaders(204, -1)
+                exchange.close()
+            },
+        ) { url ->
+            val response = runBlocking {
+                JavaOutgoingHttpClient(noRedirects, Duration.ofSeconds(3)).send(OutgoingRequest(HttpMethod.GET, url, emptyMap()))
+            }
+
+            assertEquals("W/\"eyJ2ZXJzaW9uIjoiNyJ9\"", response.header("etag"))
+            assertEquals("W/\"eyJ2ZXJzaW9uIjoiNyJ9\"", response.header("ETag"))
+        }
+    }
+
+    @Test
     fun `gives up when the server does not answer within the request timeout`() {
         val answer = CountDownLatch(1)
         serving({ exchange -> answer.await().also { exchange.close() } }) { url ->

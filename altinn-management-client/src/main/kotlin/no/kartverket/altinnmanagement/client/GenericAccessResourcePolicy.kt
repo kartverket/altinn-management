@@ -5,6 +5,8 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
+import java.security.MessageDigest
+import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 
 public data class GenericAccessResourcePolicy(
@@ -149,8 +151,22 @@ private const val ACCESS_LIST_PREFIX = "urn:altinn:access-list"
 
 private val ACCESS_LIST = Regex("""urn:altinn:access-list:[^:\s]+:[^:\s]+""")
 
+/** A strong ETag for a policy: the SHA-256 of the file, which Altinn keeps byte for byte, so one we cannot read has one too. */
+internal fun policyETag(xml: ByteArray): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(xml)
+    return "\"${Base64.getUrlEncoder().withoutPadding().encodeToString(digest)}\""
+}
+
+internal fun parseGenericAccessResourcePolicy(id: ResourceId, xml: ByteArray): GenericAccessResourcePolicy = try {
+    readPolicy(id, xml)
+} catch (e: UnreadablePartException) {
+    throw UnsupportedPolicyException(e.reason, policyETag(xml), e.cause)
+}
+
+private class UnreadablePartException(val reason: String, cause: Throwable? = null) : Exception(reason, cause)
+
 // Reads only what genericAccessResourcePolicy writes, since a policy shown without a part could be sent back without it
-internal fun parseGenericAccessResourcePolicy(id: ResourceId, xml: ByteArray): GenericAccessResourcePolicy {
+private fun readPolicy(id: ResourceId, xml: ByteArray): GenericAccessResourcePolicy {
     val policy = parseXml(xml).documentElement
     if (policy.namespaceURI != XACML || policy.localName != "Policy") unsupported("its root is ${policy.tagName}, not a Policy")
     if (policy.getAttribute("RuleCombiningAlgId") != DENY_OVERRIDES) unsupported("its rules are not combined with deny-overrides")
@@ -167,7 +183,7 @@ internal fun parseGenericAccessResourcePolicy(id: ResourceId, xml: ByteArray): G
             rules = parts.filter { it.localName == "Rule" }.map { parseRule(id, it) },
         )
     } catch (e: IllegalArgumentException) {
-        throw UnsupportedPolicyException(e.message.orEmpty().replaceFirstChar(Char::lowercaseChar), e)
+        throw UnreadablePartException(e.message.orEmpty().replaceFirstChar(Char::lowercaseChar), e)
     }
 }
 
@@ -178,7 +194,7 @@ private fun parseXml(xml: ByteArray): Document = try {
     }
     factory.newDocumentBuilder().apply { setErrorHandler(DefaultHandler()) }.parse(xml.inputStream())
 } catch (e: SAXException) {
-    throw UnsupportedPolicyException("it is not XML", e)
+    throw UnreadablePartException("it is not XML", e)
 }
 
 private fun level(obligation: Element): Pair<String, Int> {
@@ -255,7 +271,7 @@ private fun Element.children(name: String): List<Element> =
 private fun Element.xacmlChildren(): List<Element> = (0 until childNodes.length).map(childNodes::item).filterIsInstance<Element>()
     .onEach { if (it.namespaceURI != XACML) unsupported("it has ${it.tagName}, which is not XACML") }
 
-private fun unsupported(reason: String): Nothing = throw UnsupportedPolicyException(reason)
+private fun unsupported(reason: String): Nothing = throw UnreadablePartException(reason)
 
 private const val XACML = "urn:oasis:names:tc:xacml:3.0:core:schema:wd-17"
 

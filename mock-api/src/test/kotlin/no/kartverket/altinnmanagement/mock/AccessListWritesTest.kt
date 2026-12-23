@@ -32,9 +32,10 @@ class AccessListWritesTest {
         condition: String? = null,
         scope: String = write,
         url: String = "$path/$id",
+        etag: String = "*",
     ) = client.put(url) {
         header(HttpHeaders.Authorization, "Bearer ${altinnToken(scope)}")
-        condition?.let { header(it, "*") }
+        condition?.let { header(it, etag) }
         contentType(ContentType.Application.Json)
         setBody(body)
     }
@@ -46,6 +47,14 @@ class AccessListWritesTest {
         client.get(url) { header(HttpHeaders.Authorization, "Bearer ${altinnToken("altinn:resourceregistry/accesslist.read")}") }
 
     private fun JsonObject.text(field: String) = getValue(field).jsonPrimitive.content
+
+    private suspend fun ApplicationTestBuilder.etag(id: String) = read("$path/$id").headers[HttpHeaders.ETag]!!
+
+    private suspend fun ApplicationTestBuilder.addMember(id: String) = client.post("$path/$id/members") {
+        header(HttpHeaders.Authorization, "Bearer ${altinnToken(write)}")
+        contentType(ContentType.Application.Json)
+        setBody("""{"data":["urn:altinn:organization:identifier-no:999999999"]}""")
+    }
 
     @Test
     fun `creates a list with If-None-Match, and answers 200 with it as Altinn keeps it`() = mockApi {
@@ -85,6 +94,58 @@ class AccessListWritesTest {
     }
 
     @Test
+    fun `gives a list a weak ETag, and changes it with If-Match on that ETag, answering with the new one`() = mockApi {
+        val etag = etag("internt")
+        assertTrue(Regex("""W/"[A-Za-z0-9_-]+"""").matches(etag), etag)
+
+        val response = put("internt", """{"name":"Nytt navn"}""", condition = HttpHeaders.IfMatch, etag = etag)
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val changed = response.headers[HttpHeaders.ETag]!!
+        assertNotEquals(etag, changed)
+        assertEquals(changed, etag("internt"))
+    }
+
+    @Test
+    fun `answers 412 to If-Match on an ETag from before a change, and leaves the list as it was`() = mockApi {
+        val old = etag("internt")
+        put("internt", """{"name":"Først"}""")
+        val before = read("$path/internt").json()
+
+        assertEquals(HttpStatusCode.PreconditionFailed, put("internt", """{"name":"Sist"}""", condition = HttpHeaders.IfMatch, etag = old).status)
+        assertEquals(before, read("$path/internt").json())
+    }
+
+    @Test
+    fun `answers 400 to If-Match with an ETag it did not give, as Altinn does, and changes nothing`() = mockApi {
+        val etag = etag("internt")
+        for (invalid in listOf(etag.removePrefix("W/"), "W/\"stale\"")) {
+            val response = put("internt", condition = HttpHeaders.IfMatch, etag = invalid)
+
+            assertEquals(HttpStatusCode.BadRequest, response.status, invalid)
+            assertTrue("Invalid If-Match header" in response.json().jsonObject.getValue("errors").toString(), invalid)
+        }
+        assertEquals(etag, etag("internt"))
+    }
+
+    @Test
+    fun `keeps the version when a put changes nothing, and gives a new one for a change to members or connections`() = mockApi {
+        val name = read("$path/internt").json().jsonObject.text("name")
+        val start = etag("internt")
+        val same = put("internt", """{"name":"$name","description":"${read("$path/internt").json().jsonObject.text("description")}"}""")
+        assertEquals(start, same.headers[HttpHeaders.ETag])
+
+        addMember("internt")
+        val afterMember = etag("internt")
+        assertNotEquals(start, afterMember)
+        addMember("internt")
+        assertEquals(afterMember, etag("internt"))
+
+        put("acme-geonorge", body = """{"actionFilters":["read"]}""", url = "$path/internt/resource-connections/acme-geonorge")
+        assertNotEquals(afterMember, etag("internt"))
+    }
+
+    @Test
     fun `answers 412 to If-Match when the list is missing, and creates nothing`() = mockApi {
         assertEquals(HttpStatusCode.PreconditionFailed, put("acme-ny", condition = HttpHeaders.IfMatch).status)
         assertEquals(HttpStatusCode.NotFound, read("$path/acme-ny").status)
@@ -113,11 +174,7 @@ class AccessListWritesTest {
 
     @Test
     fun `deletes a list, its members and its connections, and answers 200 with the list as it was`() = mockApi {
-        client.post("$path/internt/members") {
-            header(HttpHeaders.Authorization, "Bearer ${altinnToken(write)}")
-            contentType(ContentType.Application.Json)
-            setBody("""{"data":["urn:altinn:organization:identifier-no:999999999"]}""")
-        }
+        addMember("internt")
         put("acme-geonorge", body = """{"actionFilters":["read"]}""", url = "$path/internt/resource-connections/acme-geonorge")
         val before = read("$path/internt").json()
 

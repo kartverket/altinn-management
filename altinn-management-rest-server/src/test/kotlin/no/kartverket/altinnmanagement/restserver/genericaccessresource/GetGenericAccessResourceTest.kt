@@ -4,6 +4,7 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
@@ -17,6 +18,7 @@ import no.kartverket.altinnmanagement.restserver.ContactPoint
 import no.kartverket.altinnmanagement.restserver.Keyword
 import no.kartverket.altinnmanagement.restserver.MultilingualText
 import no.kartverket.altinnmanagement.restserver.assertProblem
+import no.kartverket.altinnmanagement.restserver.etagOf
 import no.kartverket.altinnmanagement.restserver.filtering.ExternalFiltering
 import no.kartverket.altinnmanagement.restserver.filtering.ExternalFilteringClient
 import no.kartverket.altinnmanagement.restserver.genericAccessResourceNotFound
@@ -141,5 +143,15 @@ class GetGenericAccessResourceTest {
         ),
     ) {
         assertEquals(HttpStatusCode.OK, client.get("/api/genericaccessresources/acme-matrikkel-brukernavn").status)
+    }
+
+    @Test
+    fun `answers with an ETag that is a hash of the body`() = testServer(altinn()) {
+        val response = client.get("/api/genericaccessresources/acme-matrikkel-brukernavn")
+
+        assertEquals(
+            etagOf(Json.decodeFromString(GenericAccessResource.serializer(), response.bodyAsText())),
+            response.headers[HttpHeaders.ETag],
+        )
     }
 }

@@ -1,9 +1,12 @@
 package no.kartverket.altinnmanagement.restserver.genericaccessresource
 
+import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
@@ -16,7 +19,10 @@ import no.kartverket.altinnmanagement.restserver.TEST_TOKEN
 import no.kartverket.altinnmanagement.restserver.assertProblem
 import no.kartverket.altinnmanagement.restserver.problem.ErrorResponse
 import no.kartverket.altinnmanagement.restserver.problem.FieldError
+import no.kartverket.altinnmanagement.restserver.problem.POLICY_EXISTS
 import no.kartverket.altinnmanagement.restserver.problem.ProblemType
+import no.kartverket.altinnmanagement.restserver.problem.REQUIRE_IF_MATCH_OR_NONE
+import no.kartverket.altinnmanagement.restserver.problem.STALE_ETAG
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 import no.kartverket.altinnmanagement.restserver.testServer
 import kotlin.test.Test
@@ -29,14 +35,18 @@ class PutGenericAccessResourcePolicyTest {
 
     private val genericAccessResource = resourceJson("GenericAccessResource")
 
-    private fun altinn(resource: String? = genericAccessResource, status: Int = 201, body: String = "") = OutgoingHttpClient { request ->
-        sent += request
-        when {
-            request.method != HttpMethod.GET -> response(status, "application/json; charset=utf-8", body)
-            resource == null -> response(404, "application/problem+json", """{"status":404}""")
-            else -> response(200, "application/json; charset=utf-8", resource)
+    /** Altinn with [resource], or none when it is null, whose policy is [policy], or none when it is null. */
+    private fun altinn(resource: String? = genericAccessResource, policy: String? = null, status: Int = 201, body: String = "") =
+        OutgoingHttpClient { request ->
+            sent += request
+            when {
+                request.method != HttpMethod.GET -> response(status, "application/json; charset=utf-8", body)
+                resource == null -> response(404, "application/problem+json", """{"status":404}""")
+                !request.url.path.endsWith("/policy") -> response(200, "application/json; charset=utf-8", resource)
+                policy == null -> response(404, "text/plain; charset=utf-8", "Unable to find requested policy")
+                else -> response(200, "text/xml", policy)
+            }
         }
-    }
 
     private val geonorge = """
         {
@@ -55,11 +65,24 @@ class PutGenericAccessResourcePolicyTest {
 
     private fun policyFor(subject: String) = """{"rules":[{"subjects":[["$subject"]],"actions":["read"]}]}"""
 
-    private suspend fun ApplicationTestBuilder.putPolicy(body: String = geonorge, id: String = "acme-matrikkel-brukernavn") =
-        client.put("/api/genericaccessresources/$id/policy") {
-            contentType(ContentType.Application.Json)
-            setBody(body)
-        }
+    // Sets the first policy unless the test says otherwise
+    private suspend fun ApplicationTestBuilder.putPolicy(
+        body: String = geonorge,
+        id: String = "acme-matrikkel-brukernavn",
+        ifMatch: String? = null,
+        ifNoneMatch: String? = if (ifMatch == null) "*" else null,
+    ) = client.put("/api/genericaccessresources/$id/policy") {
+        contentType(ContentType.Application.Json)
+        ifMatch?.let { header(HttpHeaders.IfMatch, it) }
+        ifNoneMatch?.let { header(HttpHeaders.IfNoneMatch, it) }
+        setBody(body)
+    }
+
+    private suspend fun ApplicationTestBuilder.currentPolicyETag(): String {
+        val etag = client.get("/api/genericaccessresources/acme-matrikkel-brukernavn/policy").headers[HttpHeaders.ETag]!!
+        sent.clear()
+        return etag
+    }
 
     private val notFound = ErrorResponse.of(ProblemType.NOT_FOUND, HttpStatusCode.NotFound, "There is no GenericAccessResource with this id")
 
@@ -239,4 +262,76 @@ class PutGenericAccessResourcePolicyTest {
 
         assertNothingWritten()
     }
+
+    @Test
+    fun `sets the first policy with If-None-Match star and answers with its ETag`() = testServer(altinn()) {
+        val response = putPolicy()
+
+        assertEquals(HttpStatusCode.NoContent, response.status)
+        // That a GET right after gives the same ETag is tested in GetGenericAccessResourcePolicyTest, against stored XML
+        val etag = response.headers[HttpHeaders.ETag]
+        assertTrue(etag != null && Regex("^\"[A-Za-z0-9_-]{43}\"$").matches(etag), etag)
+    }
+
+    @Test
+    fun `replaces a policy with its current ETag`() = testServer(altinn(policy = policyXml())) {
+        assertEquals(HttpStatusCode.NoContent, putPolicy(ifMatch = currentPolicyETag()).status)
+
+        assertEquals(1, sent.count { it.method == HttpMethod.PUT })
+    }
+
+    @Test
+    fun `gives 428 with neither header, without asking Altinn`() = testServer(altinn()) {
+        putPolicy(ifNoneMatch = null).assertProblem(
+            ErrorResponse.of(ProblemType.PRECONDITION_REQUIRED, HttpStatusCode.PreconditionRequired, REQUIRE_IF_MATCH_OR_NONE),
+        )
+
+        assertTrue(sent.isEmpty(), "Altinn was called: $sent")
+    }
+
+    @Test
+    fun `gives 412 with If-None-Match star when the resource has a policy, without writing`() = testServer(altinn(policy = policyXml())) {
+        putPolicy().assertProblem(ErrorResponse.of(ProblemType.PRECONDITION_FAILED, HttpStatusCode.PreconditionFailed, POLICY_EXISTS))
+
+        assertNothingWritten()
+    }
+
+    @Test
+    fun `gives 412 with If-Match when the resource has no policy, without writing`() = testServer(altinn()) {
+        putPolicy(ifMatch = "\"an-old-policy\"").assertProblem(stale)
+
+        assertNothingWritten()
+    }
+
+    @Test
+    fun `gives 412 for an ETag that is not current, without writing`() = testServer(altinn(policy = policyXml())) {
+        putPolicy(ifMatch = "\"stale\"").assertProblem(stale)
+
+        assertNothingWritten()
+    }
+
+    @Test
+    fun `gives 404 and not 412 with If-Match when Altinn has no resource with the id`() = testServer(altinn(resource = null)) {
+        putPolicy(ifMatch = "\"stale\"").assertProblem(notFound)
+
+        assertNothingWritten()
+    }
+
+    @Test
+    fun `replaces a policy this API cannot show with the ETag from the 502`() =
+        testServer(altinn(policy = policyXml(effect = "NotApplicable"))) {
+            assertEquals(HttpStatusCode.NoContent, putPolicy(ifMatch = currentPolicyETag()).status)
+
+            assertEquals(1, sent.count { it.method == HttpMethod.PUT })
+        }
+
+    @Test
+    fun `gives 412 for a stale ETag when this API cannot show the policy, without writing`() =
+        testServer(altinn(policy = policyXml(effect = "NotApplicable"))) {
+            putPolicy(ifMatch = "\"stale\"").assertProblem(stale)
+
+            assertNothingWritten()
+        }
+
+    private val stale = ErrorResponse.of(ProblemType.PRECONDITION_FAILED, HttpStatusCode.PreconditionFailed, STALE_ETAG)
 }

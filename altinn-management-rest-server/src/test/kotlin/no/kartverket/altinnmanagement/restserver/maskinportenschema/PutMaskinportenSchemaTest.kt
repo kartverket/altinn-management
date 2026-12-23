@@ -4,9 +4,11 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.classic.spi.ThrowableProxyUtil
 import ch.qos.logback.core.read.ListAppender
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -27,18 +29,24 @@ import no.kartverket.altinnmanagement.restserver.MultilingualText
 import no.kartverket.altinnmanagement.restserver.TEST_TOKEN
 import no.kartverket.altinnmanagement.restserver.assertProblem
 import no.kartverket.altinnmanagement.restserver.errorResponse
+import no.kartverket.altinnmanagement.restserver.etagOf
 import no.kartverket.altinnmanagement.restserver.maskinportenSchemaNotFound
 import no.kartverket.altinnmanagement.restserver.problem.ErrorResponse
 import no.kartverket.altinnmanagement.restserver.problem.FieldError
 import no.kartverket.altinnmanagement.restserver.problem.ProblemType
+import no.kartverket.altinnmanagement.restserver.problem.REQUIRE_IF_MATCH
+import no.kartverket.altinnmanagement.restserver.problem.STALE_ETAG
 import no.kartverket.altinnmanagement.restserver.problem.ValidationCode
 import no.kartverket.altinnmanagement.restserver.testServer
 import org.slf4j.LoggerFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private const val CURRENT = "current"
 
 class PutMaskinportenSchemaTest {
 
@@ -82,11 +90,26 @@ class PutMaskinportenSchemaTest {
 
     private val withoutDelegationDescription = requiredOnly.replace(Regex(""",\s*"delegationDescription": \{[^}]*\}"""), "")
 
-    private suspend fun ApplicationTestBuilder.put(body: String, contentType: ContentType = ContentType.Application.Json, path: String = this@PutMaskinportenSchemaTest.path) =
-        client.put(path) {
+    // CURRENT sends the ETag a GET gives at the time, or one that matches nothing when the GET gives none; null sends no If-Match
+    private suspend fun ApplicationTestBuilder.put(
+        body: String,
+        contentType: ContentType = ContentType.Application.Json,
+        path: String = this@PutMaskinportenSchemaTest.path,
+        ifMatch: String? = CURRENT,
+    ): HttpResponse {
+        val etag = if (ifMatch == CURRENT) currentETag(path) else ifMatch
+        return client.put(path) {
             contentType(contentType)
+            etag?.let { header(HttpHeaders.IfMatch, it) }
             setBody(body)
         }
+    }
+
+    private suspend fun ApplicationTestBuilder.currentETag(path: String = this@PutMaskinportenSchemaTest.path): String {
+        val etag = client.get(path).headers[HttpHeaders.ETag] ?: "\"none\""
+        sent.clear()
+        return etag
+    }
 
     private val puts get() = sent.filter { it.method == HttpMethod.PUT }
 
@@ -372,4 +395,55 @@ class PutMaskinportenSchemaTest {
 
             assertTrue(puts.isEmpty(), "A resource was put: $puts")
         }
+
+    private val preconditionRequired =
+        ErrorResponse.of(ProblemType.PRECONDITION_REQUIRED, HttpStatusCode.PreconditionRequired, REQUIRE_IF_MATCH)
+
+    private val preconditionFailed = ErrorResponse.of(ProblemType.PRECONDITION_FAILED, HttpStatusCode.PreconditionFailed, STALE_ETAG)
+
+    @Test
+    fun `gives 428 without If-Match, without asking Altinn`() = testServer(altinn()) {
+        put(body, ifMatch = null).assertProblem(preconditionRequired)
+
+        assertTrue(sent.isEmpty(), "Altinn was called: $sent")
+    }
+
+    @Test
+    fun `gives 400 and not 428 for a body with errors and no If-Match`() = testServer(altinn()) {
+        val response = put("""{"scopes":[]}""", ifMatch = null)
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals(ProblemType.VALIDATION_ERROR, response.errorResponse().type)
+    }
+
+    @Test
+    fun `gives 412 for an ETag that is not current, without writing to Altinn`() = testServer(altinn()) {
+        put(body, ifMatch = "\"stale\"").assertProblem(preconditionFailed)
+
+        assertTrue(puts.isEmpty(), "A resource was put: $puts")
+    }
+
+    @Test
+    fun `gives 404 and not 412 when Altinn has no resource with the id`() =
+        testServer(altinn(getStatus = 404, resource = """{"title":"Not Found","status":404}""")) {
+            put(body, ifMatch = "\"stale\"").assertProblem(maskinportenSchemaNotFound)
+        }
+
+    @Test
+    fun `answers with the new ETag, which a GET right after gives too`() {
+        var stored = resourceJson()
+        val altinn = OutgoingHttpClient { request ->
+            if (request.method == HttpMethod.PUT) stored = request.body!!.decodeToString()
+            response(200, "application/json; charset=utf-8", if (request.method == HttpMethod.GET) stored else "")
+        }
+        testServer(altinn) {
+            val before = currentETag()
+            val response = put(body, ifMatch = before)
+            val etag = response.headers[HttpHeaders.ETag]
+
+            assertEquals(etagOf(Json.decodeFromString(MaskinportenSchema.serializer(), response.bodyAsText())), etag)
+            assertEquals(etag, currentETag())
+            assertNotEquals(before, etag)
+        }
+    }
 }

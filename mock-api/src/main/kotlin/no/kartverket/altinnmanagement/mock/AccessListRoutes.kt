@@ -7,6 +7,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.contentType
 import io.ktor.server.request.receiveText
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
@@ -86,6 +87,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
         val owner = call.reader(tokens) ?: return@get
         val list = if (owner == OWNER_ORG_CODE) lists.get(call.pathParameters["identifier"]!!) else null
         if (list == null) return@get call.notFound()
+        call.response.header(HttpHeaders.ETag, etag(lists.version(call.pathParameters["identifier"]!!)!!))
         call.respondJson(HttpStatusCode.OK, list)
     }
 
@@ -99,20 +101,15 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
         call.respondMembers(lists.members, owner, id, from)
     }
 
-    // Without a condition Altinn creates the list or changes it. If-Match: * lets it only change one, and If-None-Match: *
-    // only create one. The mock keeps no versions, so it reads any value of these headers as *
+    // Without a condition Altinn creates the list or changes it. If-Match lets it only change one, of a version it
+    // names or of any for *, and If-None-Match: * lets it only create one
     put("$ACCESS_LIST_PATH/{owner}/{identifier}") {
         val owner = call.listWriter(tokens) ?: return@put
+        val condition = call.listCondition() ?: return@put
         val (name, description) = call.receiveListContent() ?: return@put
-        val headers = call.request.headers
-        val list = lists.put(
-            owner,
-            call.pathParameters["identifier"]!!,
-            name,
-            description,
-            create = headers[HttpHeaders.IfMatch] == null,
-            update = headers[HttpHeaders.IfNoneMatch] == null,
-        ) ?: return@put call.preconditionFailed()
+        val (list, version) = lists.put(owner, call.pathParameters["identifier"]!!, name, description, condition)
+            ?: return@put call.preconditionFailed()
+        call.response.header(HttpHeaders.ETag, etag(version))
         call.respondJson(HttpStatusCode.OK, list)
     }
 
@@ -159,7 +156,9 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
         }
         val id = call.pathParameters["identifier"]!!
         if (lists.get(id) == null) return@put call.notFound()
-        call.respondJson(HttpStatusCode.OK, lists.connections.upsert(id, resource, actions))
+        val (connection, changed) = lists.connections.upsert(id, resource, actions)
+        if (changed) lists.changed(id)
+        call.respondJson(HttpStatusCode.OK, connection)
     }
 
     delete("$ACCESS_LIST_PATH/{owner}/{identifier}/resource-connections/{resourceIdentifier}") {
@@ -168,6 +167,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
         if (lists.get(id) == null) return@delete call.notFound()
         val removed = lists.connections.remove(id, call.pathParameters["resourceIdentifier"]!!)
             ?: return@delete call.respond(HttpStatusCode.NoContent)
+        lists.changed(id)
         call.respondJson(HttpStatusCode.OK, removed)
     }
 }
@@ -176,7 +176,7 @@ fun Route.accessLists(lists: AccessLists, registry: ResourceRegistry, tokens: To
 private suspend fun RoutingContext.changeMembers(
     lists: AccessLists,
     tokens: Tokens,
-    change: AccessListMembers.(String, Collection<Party>) -> Unit,
+    change: AccessListMembers.(String, Collection<Party>) -> Boolean,
 ) {
     val owner = call.listWriter(tokens) ?: return
     val urns = call.receivePartyUrns() ?: return
@@ -186,7 +186,7 @@ private suspend fun RoutingContext.changeMembers(
     val id = call.pathParameters["identifier"]!!
     if (lists.get(id) == null) return call.notFound()
     val parties = urns.map { lists.members.party(it) ?: return call.partyNotFound() }
-    lists.members.change(id, parties)
+    if (lists.members.change(id, parties)) lists.changed(id)
     call.respondMembers(lists.members, owner, id, from = null)
 }
 
@@ -340,6 +340,51 @@ private suspend fun ApplicationCall.listWriter(tokens: Tokens): String? {
 
 // Altinn's page token is the identifier or party uuid the next page starts at, as a JSON string in unpadded base64url.
 // The mock uses it for connections too, with the resource the next page starts at
+// Altinn's ETag for a list is weak, and its tag is the version as {"version":"7"} in base64url
+private fun etag(version: Long) =
+    "W/\"${Base64.getUrlEncoder().withoutPadding().encodeToString("""{"version":"$version"}""".toByteArray())}\""
+
+// The version in a weak ETag this mock gave, or null for any other value
+private fun versionIn(etag: String): Long? {
+    if (!etag.startsWith("W/\"") || !etag.endsWith('"') || etag.length < 4) return null
+    return try {
+        val json = Json.parseToJsonElement(Base64.getUrlDecoder().decode(etag.drop(3).dropLast(1)).decodeToString()) as? JsonObject
+        json?.get("version")?.jsonPrimitive?.content?.toLongOrNull()
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: SerializationException) {
+        null
+    }
+}
+
+/** The versions an If-Match or If-None-Match header names: [any] for *, or the versions in its ETags. */
+private class Versions(val any: Boolean, val versions: Set<Long>) {
+    operator fun contains(version: Long?) = version != null && (any || version in versions)
+}
+
+/** The versions in the header [name], null when it is missing, or null after answering 400 the way Altinn does. */
+private suspend fun ApplicationCall.versions(name: String): Result<Versions?> {
+    val etags = request.headers.getAll(name)?.flatMap { it.split(',') }?.map { it.trim() }?.filter { it.isNotEmpty() }
+    if (etags.isNullOrEmpty()) return Result.success(null)
+    if (etags == listOf("*")) return Result.success(Versions(any = true, emptySet()))
+    val versions = etags.map { versionIn(it) }
+    if (versions.any { it == null }) {
+        validationProblem(mapOf("conditions" to listOf("Invalid $name header. Invalid etag.")))
+        return Result.failure(IllegalArgumentException(name))
+    }
+    return Result.success(Versions(any = false, versions.filterNotNull().toSet()))
+}
+
+/**
+ * Whether If-Match and If-None-Match allow a write to a list of a version, which is null for a missing list, or null
+ * after answering 400. Like Altinn's RequestConditionCollection binder, it takes * or weak ETags it gave, and nothing else.
+ */
+private suspend fun ApplicationCall.listCondition(): ((Long?) -> Boolean)? {
+    val ifMatch = versions(HttpHeaders.IfMatch).getOrElse { return null }
+    val ifNoneMatch = versions(HttpHeaders.IfNoneMatch).getOrElse { return null }
+    return { version -> (ifMatch == null || version in ifMatch) && (ifNoneMatch == null || version !in ifNoneMatch) }
+}
+
 private fun encodeToken(identifier: String) =
     Base64.getUrlEncoder().withoutPadding().encodeToString(JsonPrimitive(identifier).toString().toByteArray())
 
