@@ -2,7 +2,7 @@
 kotlin = "2.5.0"
 ktlint-cli = "1.8.0"
 ktlint-gradle = "15.0.1"
-logback = "1.6.8"
+logback = "1.6.10"
 logstash-logback-encoder = "9.0"
 jackson = "3.3.1"
 netty = "4.2.22.Final"
